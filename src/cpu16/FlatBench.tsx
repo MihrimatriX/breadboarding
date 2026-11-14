@@ -304,6 +304,7 @@ export function FlatBench({ switcher }: { switcher: ReactNode }) {
               id="cpu16-src"
               value={src}
               dil={lang}
+              satirNo
               hataliSatirlar={errors.map((e) => e.line)}
               aria-label={lang === "c" ? t("C kaynak kodu", "C source code") : t("Assembly kaynak kodu", "Assembly source code")}
               onChange={(e) => edit(e.target.value)}

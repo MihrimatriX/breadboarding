@@ -1215,6 +1215,67 @@ button.ozet-satir:hover .ozet-cubuk i { background: var(--accent); }
 .bench-src .panel-foot .info { margin: 0; font: 400 var(--fs-cap)/1.45 var(--mono); max-width: none; }
 .bench-errors { margin: 0; padding: var(--sp-3) var(--sp-4) var(--sp-3) 2.25rem; max-height: 8rem; overflow: auto; color: var(--danger); font: 400 var(--fs-sm)/1.6 var(--mono); background: var(--danger-soft); flex: none; }
 
+/* satır numaraları (KodAlani satirNo): kod katmanlarının üstünde, opak bir oluk; yatay kayan kod altından
+   geçer. Oluğun genişliği hane sayısından (--kd-hane); `ch` doğru ölçülsün diye yazı tipi kapta da aynı. */
+.kod-alani.numarali { --kd-oluk: calc(var(--kd-hane, 2) * 1ch + var(--sp-4) + var(--sp-3)); font: 400 var(--fs-base)/1.65 var(--mono); }
+.kod-alani.numarali > pre, .kod-alani.numarali > textarea { padding-left: calc(var(--kd-oluk) + var(--sp-4)); }
+.kd-numara {
+  grid-area: 1 / 1; justify-self: start; position: relative; z-index: 1; width: var(--kd-oluk); overflow: hidden;
+  padding: var(--sp-3) var(--sp-3) var(--sp-3) 0; text-align: right; white-space: pre; font-variant-numeric: tabular-nums;
+  color: var(--text-faint); background: var(--surface-1); border-right: 1px solid var(--border); pointer-events: none; user-select: none;
+}
+.kd-numara > div { will-change: transform; }
+.kd-numara .kd-hata { color: var(--danger); font-weight: 600; background: none; box-shadow: none; }
+.kod-alani.numarali:focus-within > .kd-numara { box-shadow: inset 2px 0 0 var(--focus); }
+
+/* ---- tezgâh, anakart kipi: kod solda boydan boya, bilgisayar sağda (üstte VGA ekranı, altında aletler).
+   Düzenleyici kapalıyken (data-kod="kapali") bilgisayar bütün alanı alır: ekran solda, aletler sağda. */
+.bench-m { --side-w: clamp(28rem, 40vw, 46rem); }
+.bench-kod { flex: 1 1 auto; display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--surface-1); container: kod / inline-size; }
+/* dar sütunda başlık tek satırda kalsın: "Derle" yalnız simge */
+@container kod (max-width: 47rem) {
+  .bench-kod .dar-gizle { display: none; }
+}
+.bench-kod > .bench-src { flex: 1 1 auto; min-height: 0; gap: 0; }
+.makine { flex: none; width: var(--side-w); display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.makine > .monitor {
+  flex: 1 1 52%;
+  padding: var(--sp-5);
+  /* tezgâhın zemini: ekranın arkasında hafif ışık, soluk nokta ızgarası */
+  background:
+    radial-gradient(ellipse 70% 60% at 50% 45%, var(--glow), transparent 70%),
+    radial-gradient(circle, var(--dot) 1px, transparent 1.5px) 0 0 / 20px 20px,
+    var(--surface-0);
+}
+.makine > .side { flex: 1 1 48%; width: auto; border-left: 0; border-top: 1px solid var(--border); animation: none; }
+.bench-m[data-kod="kapali"] .makine { flex: 1 1 auto; width: auto; flex-direction: row; }
+.bench-m[data-kod="kapali"] .makine > .monitor { flex: 1 1 auto; padding: var(--sp-6) var(--gutter); }
+.bench-m[data-kod="kapali"] .makine > .side { flex: none; width: clamp(26rem, 32vw, 34rem); border-top: 0; border-left: 1px solid var(--border); }
+/* yükleme ilerlemesi: başlık satırının altında ince vurgu çizgisi (yükleme yokken ölçeği 0) */
+.kod-ilerleme { flex: none; height: 2px; margin-top: -1px; background: var(--accent); transform-origin: 0 50%; transition: transform var(--t-fast) linear; }
+/* çıktı şeridi: solda durum (başarıda yeşil, hatada kırmızı nokta ve yazı), sağda çıktının gideceği yerler */
+.bench-kod .panel-head, .bench-kod .panel-foot, .bench-kod .bench-errors { flex: none; }
+.bench-kod .panel-foot { --ctl-h: 1.75rem; flex-wrap: nowrap; padding: var(--sp-2) var(--sp-3) var(--sp-2) var(--sp-4); }
+.bench-kod .panel-foot :is(button, select) { font-size: var(--fs-sm); }
+.bench-kod .panel-foot .info { flex: 1 1 auto; min-width: 0; }
+.bench-kod .panel-foot .info .link { margin-left: var(--sp-3); font: 500 var(--fs-sm)/1.45 var(--sans); }
+.foot-islem { flex: none; display: flex; align-items: center; gap: var(--sp-2); }
+.bench-kod .panel-foot .info::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: var(--sp-2); border-radius: 50%; background: var(--border-strong); }
+.bench-kod .panel-foot .info.ok { color: var(--ok); }
+.bench-kod .panel-foot .info.ok::before { background: var(--ok); }
+.bench-kod .panel-foot .info.hata { color: var(--danger); }
+.bench-kod .panel-foot .info.hata::before { background: var(--danger); }
+@media (max-width: 900px) {
+  /* telefonda sıra: ekran, düzenleyici, aletler (bilgisayar sütunu çözülür) */
+  .bench-m .makine { display: contents; }
+  .bench-m .makine > .monitor { order: 1; flex: none; height: 75vw; padding: var(--sp-4); }
+  .bench-kod { order: 2; flex: none; }
+  /* uzun dosyada sayfa uzamasın: düzenleyici ekranın bir bölümü kadar, içinde kayar */
+  .bench-kod .kod-alani { flex: none; height: 62vh; height: 62svh; min-height: 320px; }
+  .bench-kod .panel-foot { flex-wrap: wrap; }
+  .bench-m .makine > .side { order: 3; flex: none; }
+}
+
 /* CPU16 yazmaçları: PC büyük; r0–r7 çerçevesiz ızgarada, değerin altında 16 bitlik ışık şeridi */
 .bench-regs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-4) var(--sp-4); padding: var(--sp-4) var(--sp-5); background: var(--surface-inset); border-radius: var(--r-lg); }
 .bench-regs > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; }

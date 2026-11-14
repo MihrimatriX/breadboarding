@@ -17,7 +17,7 @@ import {
   KENDI, UZANTILAR, bosAd, derleyiciDosyalari, dosyaAdiDuzelt, dosyaDili, dosyaListesi, dosyaOku, dosyaSil, dosyaYaz, kendiAdi, kendiMi, listeMetni, uzantiDegistir,
   type Depo,
 } from "../../src/cpu16/dosyalar.ts";
-import { renklendir, satirKonumu, type Parca } from "../../src/cpu16/renklendir.ts";
+import { ASM_SEKME, renklendir, satirGirintisi, satirKonumu, sekmeBoslugu, type Parca } from "../../src/cpu16/renklendir.ts";
 import { assemble } from "../asm/assembler.ts";
 import { bolumKatalogu, bolumleri } from "../board/bolum-bilgi.ts";
 import { boardLayout } from "../board/layout.ts";
@@ -320,5 +320,22 @@ describe("arayüz: Web IDE'de kendi dosyaların (src/cpu16/dosyalar.ts)", () => 
     expect(satirKonumu(metin, 2, 99)).toBe(7); // sütun satırı aşmaz
     expect(satirKonumu(metin, 4)).toBe(9);
     expect(satirKonumu(metin, 9)).toBe(metin.length); // olmayan satır: metnin sonu
+  });
+
+  it("düzenleyicide Enter üst satırın girintisini taşır; Tab C'de iki boşluk, assembly'de sıradaki sekme durağı", () => {
+    const c = "int f(void) {\n  if (x) {\n    return 1;";
+    expect(satirGirintisi(c, 5)).toBe(""); // girintisiz satır
+    expect(satirGirintisi(c, c.length)).toBe("    ");
+    expect(satirGirintisi(c, c.indexOf("if"))).toBe("  ");
+    // imleç girintinin içindeyse yalnız solundaki kadar: Enter satırı bölerken girinti iki katına çıkmaz
+    expect(satirGirintisi(c, c.lastIndexOf("\n") + 3)).toBe("  ");
+    expect(satirGirintisi("\tLI r0, 1", 9)).toBe("\t");
+
+    expect(sekmeBoslugu(c, c.length, "c")).toBe("  ");
+    expect(ASM_SEKME).toBe(8);
+    // satır başında tam bir durak; etiketten sonra komut sütununa; komuttan sonra işlenen sütununa
+    expect(sekmeBoslugu("", 0, "asm")).toBe(" ".repeat(8));
+    expect(sekmeBoslugu("main:", 5, "asm")).toBe("   ");
+    expect(sekmeBoslugu("x\nloop:   ADD", 13, "asm")).toBe(" ".repeat(5)); // ikinci satırın 11. sütunundan 16'ya
   });
 });

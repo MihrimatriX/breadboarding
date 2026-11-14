@@ -32,8 +32,8 @@ export const ILK_ADIMLAR: Record<Mode, IkiDil[]> = {
   ],
   cpu16: [
     {
-      tr: "Alttaki düzenleyicide bir örnek program seç (assembly ya da C) ya da Dosya menüsünden kendi dosyanı oluştur; dosyaların tarayıcıda saklanır.",
-      en: "Pick an example program in the editor below (assembly or C), or create your own file from the File menu; your files are stored in the browser.",
+      tr: "Soldaki düzenleyicide bir örnek program seç ya da Dosya menüsünden kendi dosyanı oluştur (tarayıcıda saklanır). Assembly | C düğmesi o dilde en son açtığın programa geçer.",
+      en: "Pick an example program in the editor on the left, or create your own file from the File menu (stored in the browser). The Assembly | C switch opens the program you last used in that language.",
     },
     {
       tr: "Derle ve RAM'e yükle (`Ctrl+Enter`) programı derler, RAM'e yükler ve çalıştırır. Derle (`Ctrl+B`) yalnız derler: hatalar ya da boyut; HEX ve liste indirilebilir.",

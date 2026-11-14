@@ -318,7 +318,7 @@ export function Group({ children, label, className = "" }: { children: ReactNode
 }
 
 /** Yan ya da alt paneli açıp kapatır. Odak modundayken basılırsa odak modu kapanır ve panel görünür. */
-export function PanelToggle({ which, open, onToggle, ad }: { which: "side" | "bottom"; open: boolean; onToggle: () => void; ad?: string }) {
+export function PanelToggle({ which, open, onToggle, ad }: { which: "side" | "bottom" | "sol"; open: boolean; onToggle: () => void; ad?: string }) {
   const odak = useAyar((s) => s.odak);
   const t = useT();
   const name = ad ?? (which === "side" ? t("Yan panel", "Side panel") : t("Alt panel", "Bottom panel"));
@@ -335,6 +335,8 @@ export function PanelToggle({ which, open, onToggle, ad }: { which: "side" | "bo
         <rect x="2.5" y="3.5" width="15" height="13" rx="2" />
         {which === "side" ? (
           <rect x="12" y="3.5" width="5.5" height="13" rx="0" fill={gorunur ? "currentColor" : "none"} opacity={gorunur ? 0.55 : 1} />
+        ) : which === "sol" ? (
+          <rect x="2.5" y="3.5" width="5.5" height="13" rx="0" fill={gorunur ? "currentColor" : "none"} opacity={gorunur ? 0.55 : 1} />
         ) : (
           <rect x="2.5" y="11" width="15" height="5.5" rx="0" fill={gorunur ? "currentColor" : "none"} opacity={gorunur ? 0.55 : 1} />
         )}
