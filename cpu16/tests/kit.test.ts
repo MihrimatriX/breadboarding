@@ -4,8 +4,10 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { mdAyristir } from "../../src/belgeler/md.ts";
 import { Machine } from "../emu/machine.ts";
 import { DENEYLER, dosyaAdi } from "../kit/deneyler.ts";
+import { DURAKLAR, haritaDosyalari } from "../kit/harita.ts";
 import { guideFiles, kitData, OTO_BASLA, OTO_BITTI } from "../kit/rehber.ts";
 import { romImage } from "../tools/machine-cli.ts";
 
@@ -20,6 +22,27 @@ const read = (p: string) => {
 describe("Faz 10: deney rehberleri", () => {
   it("depodaki rehberlerin otomatik bölümleri güncel (npm run cpu16 -- kit)", () => {
     for (const f of guideFiles(read)) expect(read(f.path) === f.content, f.path).toBe(true);
+  });
+
+  it("kurulum haritasının alışveriş listeleri güncel, iki dilde (npm run cpu16 -- kit); her deney tek bir durakta", () => {
+    const dosyalar = haritaDosyalari(read, kitData());
+    expect(dosyalar.map((f) => f.path)).toEqual(["cpu16/kit/harita.md", "cpu16/kit/harita.en.md"]);
+    for (const f of dosyalar) expect(read(f.path) === f.content, f.path).toBe(true);
+    // durak toplamları bütün makineyi versin: durağı olmayan deneyin parçaları listeden sessizce düşerdi
+    expect(DURAKLAR.flatMap((d) => d.deneyler).sort((a, b) => a - b)).toEqual(DENEYLER.map((d) => d.no));
+  });
+
+  it("kurulum haritasındaki her bağlantı var olan bir belgeye ve başlığa gider (iki dilde)", () => {
+    const basliklar = (yol: string) => new Set(mdAyristir(read(yol)!).flatMap((b) => (b.t === "baslik" ? [b.id] : [])));
+    for (const dosya of ["cpu16/kit/harita.md", "cpu16/kit/harita.en.md"]) {
+      const baglantilar = [...read(dosya)!.matchAll(/\]\(([^)#\s]*)(?:#([^)\s]*))?\)/g)].filter((m) => !/^https?:/.test(m[1]));
+      expect(baglantilar.length).toBeGreaterThan(30);
+      for (const [, yol, capa] of baglantilar) {
+        const hedef = yol ? new URL(yol, `file:///${dosya}`).pathname.slice(1) : dosya;
+        expect(read(hedef), `${dosya}: ${yol}`).not.toBeNull();
+        if (capa) expect(basliklar(hedef).has(decodeURIComponent(capa)), `${dosya}: ${yol}#${capa}`).toBe(true);
+      }
+    }
   });
 
   it("elle yazılan metindeki her referans şemada var", () => {

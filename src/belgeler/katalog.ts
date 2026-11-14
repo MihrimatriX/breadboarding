@@ -79,6 +79,7 @@ export const DIZIN: DizinGrubu[] = [
   {
     ad: { tr: "Deney seti", en: "Experiment kit" },
     belgeler: [
+      b("cpu16/kit/harita.md", "Evde kurulum haritası", "Home build map"),
       b("cpu16/kit/README.md", "Deney seti: araçlar ve kurallar", "Experiment kit: tools and rules"),
       b("cpu16/kit/led-ve-direnc.md", "LED, direnç ve kondansatör", "LEDs, resistors and capacitors"),
       deney(1, "01-saat", "Saat ve reset kartı", "Clock and reset board"),

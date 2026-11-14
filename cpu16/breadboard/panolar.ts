@@ -197,7 +197,7 @@ export const PANOLAR: PanoTanimi[] = [
     asamalar: [
       { ...TABAN, test: tabanTesti },
       { no: 2, ad: "Adres çözme ve durum register'ları", bloklar: ["Adres çözme", "Durum register'ları", "Okuma yan etkileri", "Sinyal düzeltme"], deney: 10, test: "Deney 10: G/Ç adreslerini (FF20–FF3F) okuyan bir programla durum register'ının sabit bitlerini gör." },
-      { no: 3, ad: "UART ve USB-seri modülü", bloklar: ["UART verici", "UART alıcı", "UART konnektörü"], deney: 10, test: "Deney 10: CH340 modülünü tak; 115200 8N1 terminalde BIOS'un açılış yazısı ve yankı." },
+      { no: 3, ad: "UART ve USB-seri modülü", bloklar: ["UART verici", "UART alıcı", "UART konnektörü"], deney: 10, test: "Deney 10: CH340 modülünü tak; terminalde (8N1; 1 MHz kartta 28 800 baud) deneme programının başlığı ve yazdıklarının yankısı." },
       { no: 4, ad: "Zamanlayıcı ve kesme denetleyicisi", bloklar: ["Zamanlayıcı", "Kesme denetleyicisi"], deney: 10, test: "Deney 10: zamanlayıcı kesmesiyle sayan örnek program; IRQ hattı (uyarlayıcının 8. pini) periyodik." },
       { no: 5, ad: "PS/2 klavye", bloklar: ["PS/2 klavye"], deney: 10, test: "Deney 10: PS/2 klavyede basılan tuşların kodları terminale yazılır." },
     ],
@@ -216,7 +216,7 @@ export const PANOLAR: PanoTanimi[] = [
       { ...TABAN, test: tabanTesti },
       { no: 2, ad: "Adres çözme, CPU arayüzü ve VRAM", bloklar: ["Adres çözme", "CPU arayüzü", "VRAM"], deney: 11, test: "Deney 11: VRAM'e (pencere üzerinden) yaz ve geri oku; bekleme hattı yalnız tarama sırasında." },
       { no: 3, ad: "Piksel saati, sayaçlar ve tarama", bloklar: ["Piksel saati ve sayaçlar", "Çözümleme", "Dikey tarama durumu", "Tarama adresi"], deney: 11, test: "Deney 11: HSYNC 31,5 kHz, VSYNC 60 Hz (osiloskop ya da frekans ölçer); monitör siyah bir görüntüye kilitlenir." },
-      { no: 4, ad: "Piksel yolu, imleç ve renk DAC'ı", bloklar: ["Piksel yolu", "İmleç", "Renk ve DAC"], deney: 11, test: "Deney 11: ekranda BIOS'un açılış yazısı ve yanıp sönen imleç." },
+      { no: 4, ad: "Piksel yolu, imleç ve renk DAC'ı", bloklar: ["Piksel yolu", "İmleç", "Renk ve DAC"], deney: 11, test: "Deney 11: ekranda deneme programının yazısı (\"Merhaba, CPU16!\"), 16 renk çubuğu ve artan kare sayacı." },
     ],
   },
   {

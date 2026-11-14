@@ -295,8 +295,7 @@ export function updateGuide(text: string, section: string): string {
   return text.slice(0, a) + block + text.slice(b + OTO_BITTI.length);
 }
 
-export function guideFiles(read: (path: string) => string | null): { path: string; content: string }[] {
-  const data = kitData();
+export function guideFiles(read: (path: string) => string | null, data: KitData = kitData()): { path: string; content: string }[] {
   return DENEYLER.map((d) => {
     const path = `${KIT_DIR}/${dosyaAdi(d)}`;
     const text = read(path) ?? `# Deney ${d.no}: ${d.baslik}\n`;

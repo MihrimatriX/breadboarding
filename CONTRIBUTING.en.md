@@ -40,7 +40,7 @@ schematic netlists and schematic PDFs), `g++` and `python3` (EEPROM programmer),
    `Zamanlama: bütün anakartın analizi; 74AC ailesi seçeneği`.
 3. Before pushing:
    ```bash
-   npm run check        # tsc -b + vitest (776 tests, ≈ 1 minute)
+   npm run check        # tsc -b + vitest (784 tests, ≈ 1 minute)
    npm run build        # production build
    ```
    If a board, microcode or experiment definition changed, regenerate the generated files first
@@ -169,7 +169,7 @@ don't write there by hand, run `npm run cpu16 -- kit`. You can edit the text out
 | `cpu16/kicad/**` (schematics, `cpu16.kicad_sym`, BOMs; `hesap/` included) | `npm run cpu16 -- board kicad` | when `cpu16/board/`, `cpu16/chips/` or `hesap8/kart.ts` changes | yes | `board.test.ts`, `chips.test.ts`, `hesap.test.ts` |
 | `cpu16/kicad/cpu16.kicad_sym` (symbol library only) | `npm run cpu16 -- kicad-sym` | when a chip or passive is added | yes | `chips.test.ts` |
 | `cpu16/micro/cpu16-ucode.ts` (embedded copy of the microcode) | `npm run cpu16 -- kontrol` | when `cpu16/micro/cpu16.ucode` changes | yes | `kontrol.test.ts` |
-| auto-generated sections of `cpu16/kit/deney-*.md`, `cpu16/kit/gorseller/*.svg` | `npm run cpu16 -- kit` | when a board definition or `kit/deneyler.ts` changes | yes | `kit.test.ts` |
+| auto-generated sections of `cpu16/kit/deney-*.md` and `cpu16/kit/harita.md`, `harita.en.md`; `cpu16/kit/gorseller/*.svg` | `npm run cpu16 -- kit` | when a board definition, the breadboard data or `kit/deneyler.ts` changes | yes | `kit.test.ts` |
 | `cpu16/docs/img/mimari-*.svg`, `hesap8/docs/img/mimari-hesap.svg` (block diagrams) | `npm run cpu16 -- mimari` | when a board definition, the diagram layout (`cpu16/mimari/`, `hesap8/mimari.ts`) or the theme colors (`src/mimari/mimari.css`, `src/styles.css`) change | yes | `cpu16/tests/mimari.test.ts` |
 | `cpu16/breadboard/veri/<board>.ts` (breadboard layout and wires, with the netlist's fingerprint) | `npm run cpu16 -- breadboard --uret [board,…]` (CPU board ≈ 2.5 minutes) | when the board's netlist or the breadboard definition (`cpu16/breadboard/panolar.ts`, `yerlesim.ts`) changes | yes | `cpu16/tests/breadboard.test.ts` (fingerprint, connections match the netlist one to one) |
 | `hesap8/breadboard/veri.ts` | `npm run hesap8 -- breadboard --uret` | when `hesap8/kart.ts` or `hesap8/breadboard/yerlesim.ts` changes | yes | `hesap8/tests/breadboard.test.ts` |

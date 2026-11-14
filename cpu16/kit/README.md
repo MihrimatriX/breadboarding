@@ -16,6 +16,9 @@ blok blok numaralı tel listesi (renk kodu, nereden → nereye; PCB'de bip testi
 kartları ve kenar konnektörü; yanında KiCad şemasının PDF'i ve bir kurulum el kitabı (breadboard,
 PCB montajı, wire-wrap).
 
+**Nereden başlanır:** [evde kurulum haritası](harita.md) bütün yolu tek sayfada gösterir: duraklar, durak durak
+alışveriş listesi ve iş yükü, geçiş testleri, programın karta gidişi.
+
 ## İki yol: PCB ya da breadboard panoları
 
 Deneyler bitince bilgisayarın kartları iki yoldan kalıcı hâle gelir:
@@ -23,7 +26,7 @@ Deneyler bitince bilgisayarın kartları iki yoldan kalıcı hâle gelir:
 - **PCB**: kartlar KiCad şemalarından üretilir, çipler soketlere takılır; kurulum belgelerindeki tel
   listesi bip testi listesidir ([docs/kurulum.md](../docs/kurulum.md)).
 - **Breadboard panoları**: her kart kendi panosunda (bir taban plakasında bir grup BB830; saat kartı
-  5, CPU 55, bellek ve önbellek 12'şer, G/Ç 18, video 21, kendin yap bellek 6 board), kartlar arası
+  5, CPU 75, bellek ve önbellek 12'şer, G/Ç 18, video 21, kendin yap bellek 6 board), kartlar arası
   bütün bağlantılar 64 damarlı bir şerit kablodan geçer (arka panel). Her panonun belgesi delikten deliğe
   yazılmıştır: board board yerleşim çizimleri, aşama aşama numaralı tel listesi (her aşama bir
   deneyin bloğu, sonunda testi), kesim listesi, malzeme
@@ -65,8 +68,8 @@ kartıdır: bilgisayarın çalışması için gerekmez, 13 deneyin bilgisayarın
 
 | Araç | Neden |
 |---|---|
-| 5 V, en az 2 A ayarlı/akım sınırlı güç kaynağı | Tam bilgisayar ≈ 400 entegre; ilk açılışta akım sınırı kısa devreyi yakalar |
-| Breadboard (830 delik) × 25–35, tek göbekli 0,5 mm kablo | CPU kartı tek başına ≈ 195 entegre. Bütün bilgisayar breadboard panolarında: 134 board, ≈ 820 m 22 AWG tel ([docs/breadboard.md](../docs/breadboard.md)) |
+| 5 V, en az 2 A ayarlı/akım sınırlı güç kaynağı | Tam bilgisayar 460 entegre, en kötü durumda ≈ 1,7 A ([docs/breadboard.md](../docs/breadboard.md#besleme)); ilk açılışta akım sınırı kısa devreyi yakalar |
+| Breadboard (830 delik) ve 22 AWG (0,64 mm) tek damarlı tel | Durak durak adetler [kurulum haritasında](harita.md#duraklar). Bütün bilgisayar breadboard panolarında: 149 board, kesim boyuyla ≈ 983 m tel ([docs/breadboard.md](../docs/breadboard.md)) |
 | Multimetre | besleme ve seviye ölçümü |
 | Lojik prob ya da 8 kanallı USB lojik analizör (sigrok / PulseView) | saat, UART, PS/2, VGA zamanlaması |
 | Arduino Nano (klon olur) + ZIF-28 soket | EEPROM programlayıcı (Deney 3) |

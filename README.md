@@ -225,7 +225,7 @@ Docker'da aynı komutlar `npm run` yerine `docker compose run --rm cli` ile baş
 | `npm run cpu16 -- board kicad` | KiCad şemalarını ve BOM'ları yeniden üret (`cpu16/kicad/`) |
 | `npm run cpu16 -- kontrol` | mikrokod değişince kontrol birimini (74HC kapıları) yeniden üret ve denetle |
 | `npm run cpu16 -- zamanlama [--anakart]` | şemadan statik zamanlama analizi |
-| `npm run cpu16 -- kit` | deney rehberlerinin otomatik bölümlerini yeniden üret |
+| `npm run cpu16 -- kit` | deney rehberlerinin ve kurulum haritasının otomatik bölümlerini yeniden üret |
 | `npm run cpu16 -- kurulum hepsi` | kurulum belgeleri (tel listesi, çip kartları, el kitabı) |
 | `npm run cpu16 -- mimari [cpu\|makine\|hesap\|hepsi] [-o dizin]` | mimari (blok) diyagramları tek başına SVG olarak (dizinsiz: belgelerdeki resimler) |
 | `npm run cpu16 -- kart-testi --port /dev/ttyUSB0` | gerçek kartı UART üzerinden simülatörle karşılaştır |
@@ -293,6 +293,7 @@ Yeni başlıyorsan belgeleri sırayla okuman için bir yol: **[docs/README.md](d
 | Üretim: saat hızı, kurulum sırası, kart testi | [uretim.md](cpu16/docs/uretim.md) |
 | Kurulum belgeleri: tel listesi, çip kartları, el kitabı | [kurulum.md](cpu16/docs/kurulum.md) |
 | Bütün bilgisayar breadboard'da: panolar, şerit kablo, delikten deliğe teller | [breadboard.md](cpu16/docs/breadboard.md) |
+| Evde kurulum: duraklar, durak durak alışveriş listesi, programı karta gönderme | [harita.md](cpu16/kit/harita.md) |
 | Deney seti (14 deney) | [kit/README.md](cpu16/kit/README.md), önce [led-ve-direnc.md](cpu16/kit/led-ve-direnc.md) |
 | Hesap makinesi | [hesap8/README.md](hesap8/README.md), [tasarim.md](hesap8/docs/tasarim.md), [kurulum-rehberi.md](hesap8/docs/kurulum-rehberi.md) |
 | 6502 verisinin lisansı | [NOTICE.md](public/chips/mos6502/NOTICE.md) |
@@ -315,7 +316,7 @@ Gerçek çiplerle kurmak isteyenler için sıra:
 ## Testler ve doğrulama
 
 ```bash
-npm test                                                  # bütün testler (776 test, ≈ 1 dakika)
+npm test                                                  # bütün testler (784 test, ≈ 1 dakika)
 npm run check                                             # tip denetimi + testler
 npx vitest run cpu16/tests/emu.test.ts                    # tek dosya
 npx vitest run cpu16/tests/cc-bios.test.ts -t "yılan"     # bir dosyada adı eşleşen testler

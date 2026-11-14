@@ -40,7 +40,7 @@ netlist'i ve şema PDF'leri), `g++` ve `python3` (EEPROM programlayıcısı), `p
    `Zamanlama: bütün anakartın analizi; 74AC ailesi seçeneği`).
 3. Göndermeden önce:
    ```bash
-   npm run check        # tsc -b + vitest (776 test, ≈ 1 dakika)
+   npm run check        # tsc -b + vitest (784 test, ≈ 1 dakika)
    npm run build        # üretim derlemesi
    ```
    Kart, mikrokod ya da deney tanımı değiştiyse önce üretilen dosyaları yenile
@@ -167,7 +167,7 @@ arasındaki bölüm (malzeme ve bacak bacak bağlantılar) kart tanımlarından 
 | `cpu16/kicad/**` (şemalar, `cpu16.kicad_sym`, BOM'lar; `hesap/` dahil) | `npm run cpu16 -- board kicad` | `cpu16/board/`, `cpu16/chips/`, `hesap8/kart.ts` değişince | evet | `board.test.ts`, `chips.test.ts`, `hesap.test.ts` |
 | `cpu16/kicad/cpu16.kicad_sym` (yalnız sembol kütüphanesi) | `npm run cpu16 -- kicad-sym` | çip ya da pasif eklenince | evet | `chips.test.ts` |
 | `cpu16/micro/cpu16-ucode.ts` (mikrokodun gömülü kopyası) | `npm run cpu16 -- kontrol` | `cpu16/micro/cpu16.ucode` değişince | evet | `kontrol.test.ts` |
-| `cpu16/kit/deney-*.md` otomatik bölümleri, `cpu16/kit/gorseller/*.svg` | `npm run cpu16 -- kit` | kart tanımı ya da `kit/deneyler.ts` değişince | evet | `kit.test.ts` |
+| `cpu16/kit/deney-*.md` ve `cpu16/kit/harita.md`, `harita.en.md` otomatik bölümleri, `cpu16/kit/gorseller/*.svg` | `npm run cpu16 -- kit` | kart tanımı, breadboard verisi ya da `kit/deneyler.ts` değişince | evet | `kit.test.ts` |
 | `cpu16/docs/img/mimari-*.svg`, `hesap8/docs/img/mimari-hesap.svg` (blok diyagramları) | `npm run cpu16 -- mimari` | kart tanımı, diyagram yerleşimi (`cpu16/mimari/`, `hesap8/mimari.ts`) ya da tema renkleri (`src/mimari/mimari.css`, `src/styles.css`) değişince | evet | `cpu16/tests/mimari.test.ts` |
 | `cpu16/breadboard/veri/<kart>.ts` (breadboard yerleşimi ve teller, netlistin parmak iziyle) | `npm run cpu16 -- breadboard --uret [kart,…]` (CPU kartı ≈ 2,5 dakika) | kartın netlisti ya da pano tanımı (`cpu16/breadboard/panolar.ts`, `yerlesim.ts`) değişince | evet | `cpu16/tests/breadboard.test.ts` (parmak izi, netlistle birebir bağlantı) |
 | `hesap8/breadboard/veri.ts` | `npm run hesap8 -- breadboard --uret` | `hesap8/kart.ts` ya da `hesap8/breadboard/yerlesim.ts` değişince | evet | `hesap8/tests/breadboard.test.ts` |
