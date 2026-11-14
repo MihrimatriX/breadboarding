@@ -263,7 +263,7 @@ breadboarding/
 ├── hesap8/                 8-bit calculator: circuit, simulation, command line, docs, tests
 ├── public/chips/mos6502/   6502 die data (visual6502, CC BY-NC-SA 3.0)
 ├── scripts/                import-visual6502.mjs
-├── tests/                  6502 tests (against visual6502's recorded trace)
+├── tests/                  shell and Docs tests (guide, translations, markdown parser)
 ├── docs/                   reading path for the docs
 ├── docker/nginx/           nginx config for the production image
 ├── Dockerfile, docker-compose.yml, .dockerignore
@@ -317,7 +317,7 @@ If you want to build with real chips, go in this order:
 ## Tests and verification
 
 ```bash
-npm test                                                  # all tests (785 tests, ≈ 1 minute)
+npm test                                                  # all tests (827 tests, ≈ 1 minute)
 npm run check                                             # type check + tests
 npx vitest run cpu16/tests/emu.test.ts                    # a single file
 npx vitest run cpu16/tests/cc-bios.test.ts -t "yılan"     # tests in one file whose name matches
@@ -325,9 +325,9 @@ npx vitest run cpu16/tests/cc-bios.test.ts -t "yılan"     # tests in one file w
 
 A layer counts as "done" once it passes its tests:
 
-- 6502: `tests/mos6502.test.ts` compares our engine with a 600-half-cycle trace recorded from
-  visual6502's original `chipsim.js` (address bus, data bus, R/W, SYNC). It also checks that the sum of
-  1..10 comes out as 55 and that SP=$FD after reset. In Node the engine runs ≈ 12,000 half cycles per second.
+- 6502: `tests/ceviri-kabuk.test.ts` checks the assembler's error messages in both languages and that the
+  two-language sources of the example programs assemble to the same bytes. The switch-level engine has no
+  automated test.
 - CPU16: every opcode and flag edge case; the microcode model, the gate-level CPU and the whole
   motherboard match the emulator instruction by instruction (BIOS boot and the timer interrupt
   included); every chip passes its datasheet table at gate and transistor level; the KiCad files and

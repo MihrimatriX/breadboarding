@@ -262,7 +262,7 @@ breadboarding/
 ├── hesap8/                 8 bit hesap makinesi: devre, simülasyon, komut satırı, belgeler, testler
 ├── public/chips/mos6502/   6502 die verisi (visual6502, CC BY-NC-SA 3.0)
 ├── scripts/                import-visual6502.mjs
-├── tests/                  6502 testleri (visual6502'nin kaydedilmiş izine karşı)
+├── tests/                  kabuk ve Belgeler testleri (kılavuz, çeviriler, markdown ayrıştırıcı)
 ├── docs/                   belgelerin okuma yolu
 ├── docker/nginx/           üretim imajının nginx ayarı
 ├── Dockerfile, docker-compose.yml, .dockerignore
@@ -316,7 +316,7 @@ Gerçek çiplerle kurmak isteyenler için sıra:
 ## Testler ve doğrulama
 
 ```bash
-npm test                                                  # bütün testler (785 test, ≈ 1 dakika)
+npm test                                                  # bütün testler (827 test, ≈ 1 dakika)
 npm run check                                             # tip denetimi + testler
 npx vitest run cpu16/tests/emu.test.ts                    # tek dosya
 npx vitest run cpu16/tests/cc-bios.test.ts -t "yılan"     # bir dosyada adı eşleşen testler
@@ -324,9 +324,8 @@ npx vitest run cpu16/tests/cc-bios.test.ts -t "yılan"     # bir dosyada adı e�
 
 Bir katman testleri geçince "bitti" sayılır:
 
-- **6502:** `tests/mos6502.test.ts` motorumuzu visual6502'nin orijinal `chipsim.js`'inden kaydedilmiş
-  600 yarım çevrimlik izle karşılaştırır (adres yolu, veriyolu, R/W, SYNC). Ayrıca 1..10 toplamının 55
-  çıktığını ve reset sonrası SP=$FD olduğunu denetler. Motor Node'da saniyede ≈ 12 000 yarım çevrim koşar.
+- **6502:** `tests/ceviri-kabuk.test.ts` assembler'ın hata iletilerini iki dilde ve örnek programların
+  iki dildeki kaynağının aynı baytlara derlendiğini denetler. Anahtar seviyesi motorun otomatik testi yok.
 - **CPU16:** her opcode ve bayrak kenar durumu; mikrokod modeli, kapı seviyesi CPU ve bütün anakart
   emülatörle komut komut aynı (BIOS açılışı ve zamanlayıcı kesmesi dahil); her çip veri sayfası
   tablosunu kapı ve transistör seviyesinde geçer; KiCad dosyaları ve deney rehberleri koddan yeniden

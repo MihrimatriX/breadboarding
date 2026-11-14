@@ -33,7 +33,7 @@ Yeni bir klasör, komut ya da kural eklenince bu dosyayı da güncelle; kısa ka
 | `cpu16/kit/ kurulum/ mimari/` | 14 deneylik deney seti; kurulum belgesi üreteci; mimari diyagramları |
 | `cpu16/tools/cli.ts` | `npm run cpu16 -- <komut>`: bütün komutlar dosyanın başında |
 | `hesap8/` | hesap makinesi: `kart.ts` devre, `model.ts` altın model, `arac.ts` komutlar, `breadboard/` |
-| `tests/`, `cpu16/tests/`, `hesap8/tests/` | vitest testleri (6502, CPU16, hesap8) |
+| `tests/`, `cpu16/tests/`, `hesap8/tests/` | vitest testleri (kabuk ve Belgeler, CPU16, hesap8) |
 | `scripts/` | `import-visual6502.mjs`, `kontrast.mjs` (tema renklerinin WCAG denetimi) |
 
 Daha uzun harita: [README, Proje yapısı](README.md#proje-yapısı), [cpu16/README.md](cpu16/README.md#klasörler).
@@ -43,7 +43,7 @@ Daha uzun harita: [README, Proje yapısı](README.md#proje-yapısı), [cpu16/REA
 ```bash
 npm ci && npm run dev                          # http://localhost:5173
 npx tsc -b                                     # tip denetimi (kullanılmayan değişken de hata)
-npx vitest run                                 # bütün testler: 785 test, ≈ 1 dakika
+npx vitest run                                 # bütün testler: 827 test, ≈ 1 dakika
 npx vitest run cpu16/tests/emu.test.ts -t "ad" # tek dosya, adı eşleşen testler
 npm run build                                  # üretim derlemesi (CI de koşar); SITE_URL=https://… ile
                                                # kanonik adresler ve sitemap.xml (src/seo.ts)
@@ -120,6 +120,8 @@ Breadboard verisi netlistin parmak izini taşır: devre değişip veri eskirse p
   hatasıyla boş kalır.
 - Bütün bölümler hep bağlı (gizlenenler de): Playwright'ta `:visible` seçici kullan, yoksa gizli
   bölümdeki eş öğe eşleşir.
+- Kayıtlı dil yokken arayüz tarayıcının diline göre açılır (`ilkDil`, `src/ui/ayarlar.ts`): başsız
+  Chromium'da İngilizce gelir. Türkçe metinle seçeceksen önce `localStorage`'a `silikon3d.dil` = `tr` yaz.
 - Başsız tarayıcıda WebGL yavaş (swiftshader); 3D'deki kapı seviyesi simülasyon saniyede birkaç bin
   çevrim koşar, UART ve VGA çıktısını beklerken bol zaman ver. `vite preview` sunucusunu PID'iyle durdur.
 - `kicad-cli`, `g++`, `python3`, `playwright` yoksa bazı testler atlanır (Docker'da 16 test).

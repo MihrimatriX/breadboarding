@@ -40,7 +40,7 @@ netlist'i ve şema PDF'leri), `g++` ve `python3` (EEPROM programlayıcısı), `p
    `Zamanlama: bütün anakartın analizi; 74AC ailesi seçeneği`).
 3. Göndermeden önce:
    ```bash
-   npm run check        # tsc -b + vitest (785 test, ≈ 1 dakika)
+   npm run check        # tsc -b + vitest (827 test, ≈ 1 dakika)
    npm run build        # üretim derlemesi
    ```
    Kart, mikrokod ya da deney tanımı değiştiyse önce üretilen dosyaları yenile
@@ -173,7 +173,7 @@ arasındaki bölüm (malzeme ve bacak bacak bağlantılar) kart tanımlarından 
 | `hesap8/breadboard/veri.ts` | `npm run hesap8 -- breadboard --uret` | `hesap8/kart.ts` ya da `hesap8/breadboard/yerlesim.ts` değişince | evet | `hesap8/tests/breadboard.test.ts` |
 | `cpu16/breadboard/cikti/`, `hesap8/breadboard/cikti/` (breadboard kurulum belgeleri) | `npm run cpu16 -- breadboard-belge hepsi`, `npm run hesap8 -- breadboard-belge` | istediğinde (yazdırmak için) | hayır (`.gitignore`) | `breadboard.test.ts` (HTML içeriği) |
 | `cpu16/kurulum/cikti/` (kurulum belgeleri HTML + PDF, şema PDF'leri) | `npm run cpu16 -- kurulum hepsi`, `… kurulum hesap` | istediğinde (yazdırmak için) | hayır (`.gitignore`) | `kurulum.test.ts` (HTML içeriği) |
-| `public/chips/mos6502/chip.json` | `npm run import:6502` | visual6502 verisi ya da dönüştürücü değişince | evet | `tests/mos6502.test.ts` |
+| `public/chips/mos6502/chip.json` | `npm run import:6502` | visual6502 verisi ya da dönüştürücü değişince | evet | yok |
 | `public/og/*.png` (paylaşım önizlemeleri), `public/icon-*.png`, `public/apple-touch-icon.png` | `npm run dev`, sonra `http://localhost:5173/scripts/og-gorselleri.html` (görselleri tek tek indirir) | `src/seo.ts`'te bir sayfanın başlığı değişince ya da yeni bölüm eklenince | evet | `cpu16/tests/seo.test.ts` (her sayfanın görseli var, boyutlar doğru) |
 | `dist/` | `npm run build` (`SITE_URL=…` ile kanonik adresler ve `sitemap.xml`) | yayın | hayır | CI |
 
