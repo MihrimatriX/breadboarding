@@ -32,12 +32,12 @@ export const ILK_ADIMLAR: Record<Mode, IkiDil[]> = {
   ],
   cpu16: [
     {
-      tr: "Alttaki düzenleyicide bir örnek program seç: assembly ya da C.",
-      en: "Pick an example program in the editor below, in assembly or C.",
+      tr: "Alttaki düzenleyicide bir örnek program seç (assembly ya da C) ya da Dosya menüsünden kendi dosyanı oluştur; dosyaların tarayıcıda saklanır.",
+      en: "Pick an example program in the editor below (assembly or C), or create your own file from the File menu; your files are stored in the browser.",
     },
     {
-      tr: "Derle ve RAM'e yükle (`Ctrl+Enter`) programı derler, RAM'e yükler ve çalıştırır.",
-      en: "Compile and load into RAM (`Ctrl+Enter`) compiles the program, loads it into RAM and runs it.",
+      tr: "Derle ve RAM'e yükle (`Ctrl+Enter`) programı derler, RAM'e yükler ve çalıştırır. Derle (`Ctrl+B`) yalnız derler: hatalar ya da boyut; HEX ve liste indirilebilir.",
+      en: "Compile and load into RAM (`Ctrl+Enter`) compiles the program, loads it into RAM and runs it. Build (`Ctrl+B`) only compiles: errors or the size; the HEX and listing can then be downloaded.",
     },
     {
       tr: "VGA ekranına tıkla: klavyen PS/2 olarak karta gider (ABD düzeni). Terminale tıklarsan tuşlar UART'tan monitöre gider.",

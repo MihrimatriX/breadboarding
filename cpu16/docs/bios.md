@@ -108,7 +108,7 @@ VGA sürücüsü kontrol karakterlerini (CR, LF, BS) yorumlar; diğer tüm baytl
 `0x80–0xFF` dahil) karakter ROM'undaki glif olarak basılır: CP857 Türkçe harfler ve çerçeve
 karakterleri doğrudan kullanılabilir (ör. `╔` = `0xC9`). Ekranın sonunda yazı yukarı kayar.
 
-Örnekler: `bios/ornekler/merhaba.s` (renkli metin, toplam), `saat.s` (SETCURSOR, çerçeve,
+Örnekler: `bios/ornekler/yeni.s` (boş şablon), `merhaba.s` (renkli metin, toplam), `saat.s` (SETCURSOR, çerçeve,
 TICKS, tuşla çıkış), `renkler.s` (16×16 renk tablosu), `onbellek.s` (önbellek açık/kapalı
 süre ve sayaçlar). Hepsi `0x4000`'e derlenir ve RET ile monitöre döner. C ile yazılmış
 örnekler: `selam.c` (printf, renkler, `fib`), `hesap.c` (`GETLINE` ile satır okuyan hesap makinesi),
@@ -220,8 +220,10 @@ tutmalıdır. Reset bankları yeniden RAM'e döndürür, EEPROM içeriği kalır
 - **Web IDE** (`#cpu16`, "Anakart + BIOS" kipi): "Derle ve RAM'e yükle" gerçek karttaki akışı
   izler: reset → BIOS açılır → `L` → kayıtlar → `G`. "EEPROM'a yaz" `F` ile yazar ve
   "EEPROM'dan çalıştır" düğmesi `B 1 1` + `G 4000` gönderir.
+  *Derle* yalnız derler (makineye dokunmaz); *HEX indir* ve *Liste indir* çıktıyı dosya olarak verir.
+  Kendi dosyaların *Dosya* menüsünde durur, tarayıcıda saklanır.
 - **Web Serial** ("Karta gönder (Web Serial)", Chrome / Edge masaüstü, https ya da localhost):
-  tarayıcı kartın CH340 seri portunu 115200 8N1 açar ve tam olarak yukarıdaki diziyi gönderir:
+  tarayıcı kartın CH340 seri portunu seçilen hızda (8N1; 1 MHz kartta 28 800 baud) açar ve tam olarak yukarıdaki diziyi gönderir:
   `"\r"`, `"L\r"`, her kayıt + `"\r\n"`, en sonda `"G\r"`; port sonra kapatılır. Kartın
   çıktısı IDE'de "Kart (Web Serial)" bölümünde görünür. Tarayıcıda `navigator.serial` yoksa
   düğme devre dışı kalır ve nedenini gösterir.

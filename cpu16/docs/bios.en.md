@@ -108,7 +108,7 @@ The VGA driver interprets the control characters (CR, LF, BS); every other byte 
 and `0x80–0xFF`) is drawn as a glyph from the character ROM, so CP857 Turkish letters and box-drawing
 characters can be used directly (for example `╔` = `0xC9`). At the end of the screen the text scrolls up.
 
-Examples: `bios/ornekler/merhaba.s` (colored text, a sum), `saat.s` (SETCURSOR, a frame,
+Examples: `bios/ornekler/yeni.s` (empty template), `merhaba.s` (colored text, a sum), `saat.s` (SETCURSOR, a frame,
 TICKS, exit on a key), `renkler.s` (16×16 color table), `onbellek.s` (timing and counters with the
 cache on and off). All of them are assembled for `0x4000` and return to the monitor with RET. Examples
 written in C: `selam.c` (printf, colors, `fib`), `hesap.c` (a calculator that reads lines with `GETLINE`),
@@ -222,8 +222,10 @@ the banks back to RAM; the EEPROM contents stay.
 - **Web IDE** (`#cpu16`, "Motherboard + BIOS" mode): "Compile and load to RAM" follows the flow of the
   real board: reset → the BIOS boots → `L` → records → `G`. "Write to EEPROM" writes with `F`, and the
   "Run from EEPROM" button sends `B 1 1` + `G 4000`.
+  *Build* only compiles (it does not touch the machine); *Download HEX* and *Download listing* give you the
+  output as files. Your own files live in the *File* menu and are stored in the browser.
 - **Web Serial** ("Send to board (Web Serial)", Chrome / Edge on the desktop, https or localhost): the
-  browser opens the board's CH340 serial port at 115200 8N1 and sends exactly the sequence above:
+  browser opens the board's CH340 serial port at the selected speed (8N1; 28,800 baud for a 1 MHz board) and sends exactly the sequence above:
   `"\r"`, `"L\r"`, each record + `"\r\n"`, and finally `"G\r"`; then it closes the port. The board's
   output appears in the IDE under "Board (Web Serial)". If the browser has no `navigator.serial`, the
   button is disabled and says why.

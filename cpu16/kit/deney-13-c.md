@@ -29,7 +29,7 @@ setin içinde: transistör → kapı → 74HC çip → CPU → BIOS → derleyic
 1. Kart Deney 12'deki gibi açık, terminal ya da Web IDE bağlı.
 2. PS/2 klavyeyi video / G/Ç kartının klavye konnektörüne tak, VGA monitörü bağla.
 3. Web IDE → CPU16 → Anakart + BIOS → program listesinden **yilan.c** → **Karta gönder (Web Serial)**.
-   Ya da komut satırından derleyip HEX'i bir terminal programıyla `L` komutuna gönder.
+   Ya da HEX'i (tezgâhta *Derle*, sonra *HEX indir*; ya da komut satırından) bir terminal programıyla `L` komutuna gönder.
 
 ## Test: beklenen sonuç
 

@@ -22,7 +22,12 @@ import {
 } from "../ui/Shell";
 import { Simge } from "../ui/simgeler";
 import { dilBul, ornekDili, type Dil } from "./dil";
+import {
+  AD_SINIRI, KENDI, bosAd, derleyiciDosyalari, dosyaAdiDuzelt, dosyaDili, dosyaListesi, dosyaOku, dosyaSil, dosyaYaz, indir, kendiAdi, kendiMi, listeMetni, uzantiDegistir,
+  type Depo, type Uzanti,
+} from "./dosyalar";
 import { KodAlani } from "./KodAlani";
+import { satirKonumu } from "./renklendir";
 import { VgaRenderer } from "./vga";
 import { TerminalText, WebSerialLink, webSerial } from "./serial";
 
@@ -30,11 +35,12 @@ const sources = import.meta.glob("../../cpu16/bios/ornekler/*.{s,c}", { query: "
 /** Örnekler: assembly dosyaları uzantısız ("merhaba"), C dosyaları uzantılı ("yilan.c") anahtarla */
 const EXAMPLES = Object.fromEntries(Object.entries(sources).map(([p, s]) => [p.split("/").pop()!.replace(/\.s$/, ""), s]));
 const ORDER = [
-  "merhaba", "saat", "renkler", "onbellek",
+  "merhaba", "saat", "renkler", "onbellek", "yeni",
   "yeni.c", "selam.c", "sayilar.c", "uzun.c", "kalbur.c", "siralama.c", "liste.c", "hesap.c", "sabit.c",
   "ekran.c", "kesme.c", "hayat.c", "yilan.c",
 ].filter((n) => n in EXAMPLES);
 const LABELS: Record<string, IkiDil> = {
+  yeni: { tr: "yeni.s · boş şablon, buradan başla", en: "yeni.s · empty template, start here" },
   merhaba: { tr: "merhaba.s · renkli selam ve toplam", en: "merhaba.s · colored greeting and a sum" },
   saat: { tr: "saat.s · kutu çizimi ve saat", en: "saat.s · box drawing and a clock" },
   renkler: { tr: "renkler.s · 16×16 renk tablosu", en: "renkler.s · 16×16 color table" },
@@ -53,23 +59,56 @@ const LABELS: Record<string, IkiDil> = {
   "hayat.c": { tr: "hayat.c · C: Hayat Oyunu (R, Q)", en: "hayat.c · C: Game of Life (R, Q)" },
   "yilan.c": { tr: "yilan.c · C: yılan oyunu (W A S D)", en: "yilan.c · C: snake game (W A S D)" },
 };
-/** Kullanıcının örnek üzerinde yaptığı değişiklikler tarayıcıda saklanır (sayfa yenilense de kaybolmaz) */
+/** localStorage'a geç erişen depo: erişim kapalıysa hata dosyalar.ts'teki işlevlerin içinde yakalanır */
+const DEPO: Depo = {
+  getItem: (k) => localStorage.getItem(k),
+  setItem: (k, v) => localStorage.setItem(k, v),
+  removeItem: (k) => localStorage.removeItem(k),
+};
+/**
+ * Seçicideki program ya bir örnektir ("merhaba", "yilan.c") ya da kullanıcının kendi dosyası ("dosya:oyun.c").
+ * Örnek üzerindeki değişiklikler ve kullanıcının dosyaları tarayıcıda saklanır (sayfa yenilense de kaybolmaz).
+ */
 const KAYNAK_ANAHTARI = (name: string) => `cpu16.kaynak.${name}`;
 function kayitliKaynak(name: string): string {
+  if (kendiMi(name)) return dosyaOku(DEPO, kendiAdi(name)) ?? "";
   try {
     return localStorage.getItem(KAYNAK_ANAHTARI(name)) ?? EXAMPLES[name] ?? "";
   } catch {
     return EXAMPLES[name] ?? "";
   }
 }
-function kaynakKaydet(name: string, src: string): void {
+/** false: tarayıcı deposu dolu ya da kapalı, değişiklik yalnız açık sekmede */
+function kaynakKaydet(name: string, src: string): boolean {
+  if (kendiMi(name)) return dosyaYaz(DEPO, kendiAdi(name), src);
   try {
     if (src === EXAMPLES[name]) localStorage.removeItem(KAYNAK_ANAHTARI(name));
     else localStorage.setItem(KAYNAK_ANAHTARI(name), src);
+    return true;
   } catch {
-    /* depolama kapalı: değişiklik yalnız bu oturumda kalır */
+    return false;
   }
 }
+/** Son açılan program hatırlanır: sayfa yenilenince üzerinde çalışılan dosya yerine ilk örnek açılmasın */
+const SON_PROGRAM = "cpu16.sonProgram";
+function ilkProgram(): string {
+  try {
+    const p = localStorage.getItem(SON_PROGRAM) ?? "";
+    if (kendiMi(p) ? dosyaListesi(DEPO).includes(kendiAdi(p)) : ORDER.includes(p)) return p;
+  } catch {
+    /* depolama kapalı */
+  }
+  return ORDER[0];
+}
+const progDili = (name: string): Dil => (kendiMi(name) ? dosyaDili(kendiAdi(name)) : ornekDili(name));
+/** Programın dosya adı: kendi dosyasında adı, örnekte anahtarı (assembly örnekleri uzantısız: "merhaba" → "merhaba.s") */
+const kaynakAdi = (name: string): string => (kendiMi(name) ? kendiAdi(name) : name.endsWith(".c") ? name : `${name}.s`);
+/** Yeni dosyanın başlangıç içeriği: örneklerdeki boş şablonlar */
+const SABLON: Record<Uzanti, string> = { ".c": EXAMPLES["yeni.c"] ?? "", ".s": EXAMPLES.yeni ?? "", ".h": "" };
+const DEPO_DOLU: IkiDil = {
+  tr: "Tarayıcı deposu dolu ya da kapalı: değişiklik kaydedilemedi, sayfa kapanınca kaybolur. Dosya menüsünden kaynağı indir.",
+  en: "Browser storage is full or disabled: your change was not saved and will be lost when the page closes. Download the source from the File menu.",
+};
 /** Kart testi programları (cpu16/bios/testler): gerçek kart bunları simülatörle aynı çıktıyla geçmeli */
 const TESTLER = Object.fromEntries(
   Object.entries(import.meta.glob("../../cpu16/bios/testler/*.{s,c}", { query: "?raw", import: "default", eager: true }) as Record<string, string>).map(([p, s]) => [
@@ -119,8 +158,11 @@ function bios(): BiosBuild {
 }
 
 type Status = { kind: "idle" | "run" | "halt" | "bad"; text: string };
-/** Derleyici hatası: sütun yalnız cc16'dan gelir; ileti cpu16/asm ve cpu16/cc'den Türkçe */
-type Hata = { line: number; col?: number; message: string };
+/** Derleyici hatası: sütun yalnız cc16'dan gelir; ileti cpu16/asm ve cpu16/cc'den Türkçe. `file`: hata
+ * düzenleyicideki dosyada değil, onun #include ettiği başka bir dosyadaysa o dosyanın adı */
+type Hata = { line: number; col?: number; message: string; file?: string };
+/** Son başarılı derlemenin çıktısı: indirilebilir HEX ve liste; kaynak değişince atılır */
+type Derleme = { ad: string; hex: string; liste: string; entry: number; size: number; ozet: IkiDil };
 const yasadisi = (a: number): IkiDil => ({ tr: `yasadışı komut @ ${hex4(a)}`, en: `illegal instruction @ ${hex4(a)}` });
 
 export function MachineBench({ switcher }: { switcher: ReactNode }) {
@@ -135,12 +177,19 @@ export function MachineBench({ switcher }: { switcher: ReactNode }) {
   });
   const [term] = useState(() => new TerminalText());
   const [boardTerm] = useState(() => new TerminalText());
-  const [prog, setProg] = useState(ORDER[0]);
-  const [src, setSrc] = useState(() => kayitliKaynak(ORDER[0]));
-  /** Editördeki dil: örnekten gelir, yazdıkça içerikten tahmin edilir; elle seçilirse o kalır */
-  const [lang, setLang] = useState<Dil>(() => dilBul(kayitliKaynak(ORDER[0])) ?? ornekDili(ORDER[0]));
-  const langManual = useRef(false);
+  const [prog, setProg] = useState(ilkProgram);
+  const [src, setSrc] = useState(() => kayitliKaynak(prog));
+  /** Editördeki dil: örnekten gelir, yazdıkça içerikten tahmin edilir; elle seçilirse o kalır. Kendi
+   * dosyasında uzantıdan gelir */
+  const [lang, setLang] = useState<Dil>(() => (kendiMi(prog) ? progDili(prog) : (dilBul(src) ?? ornekDili(prog))));
+  const langManual = useRef(kendiMi(prog));
   const [errors, setErrors] = useState<Hata[]>([]);
+  const [dosyalar, setDosyalar] = useState(() => dosyaListesi(DEPO));
+  const [yeniAd, setYeniAd] = useState("");
+  const [silOnay, setSilOnay] = useState(false);
+  const [derleme, setDerleme] = useState<Derleme | null>(null);
+  const editorRef = useRef<HTMLTextAreaElement>(null);
+  const dosyaSec = useRef<HTMLInputElement>(null);
   // bilgi, meşgul ve hata metinleri iki dilli saklanır: dil sonradan değişince de doğru dilde görünsün
   const [info, setInfo] = useState<IkiDil>({
     tr: "BIOS açıldı. Ekrana tıklayıp monitöre komut yazabilir ya da bir program yükleyebilirsin.",
@@ -265,30 +314,49 @@ export function MachineBench({ switcher }: { switcher: ReactNode }) {
     setSpeed(v);
   };
 
-  /** Derler; hata varsa null. */
-  const compile = () => {
-    if (lang === "c") {
-      // cc16, BIOS hedefi: RAM'e 0x4000'dan yüklenir, giriş __reset (0x4000)
-      const file = `/${prog.endsWith(".c") ? prog : `${prog}.c`}`;
-      const b = buildProgram({ [file]: src }, [file], { lib: LIB, target: "bios" });
-      setErrors(b.errors.map((e) => ({ line: e.line, col: e.col || undefined, message: e.message })));
-      if (b.errors.length) {
-        setInfo(DERLEME_HATASI);
-        return null;
-      }
-      return { image: b.image, ranges: b.ranges, symbols: new Map([["main", 0x4000]]) } as unknown as ReturnType<typeof assemble>;
-    }
-    const res = assemble(src);
-    setErrors(res.errors);
-    if (res.errors.length) {
-      setInfo(DERLEME_HATASI);
+  /** Derler; hata varsa null. Başarılı derlemenin HEX'i ve listesi `derleme`de kalır (indirilebilir). */
+  const compile = (): Derleme | null => {
+    const ad = kaynakAdi(prog);
+    const basarisiz = (hatalar: Hata[], bilgi: IkiDil = DERLEME_HATASI) => {
+      setErrors(hatalar);
+      setDerleme(null);
+      setInfo(bilgi);
       return null;
+    };
+    let res: Pick<ReturnType<typeof assemble>, "image" | "ranges" | "symbols" | "listing">;
+    let boyut: IkiDil;
+    if (ad.endsWith(".h")) {
+      return basarisiz([], { tr: "Başlık dosyası tek başına derlenmez: onu #include eden .c dosyasını seç.", en: "A header is not compiled on its own: pick the .c file that includes it." });
+    } else if (lang === "c") {
+      // cc16, BIOS hedefi: RAM'e 0x4000'dan yüklenir, giriş __reset (0x4000). Kullanıcının öbür dosyaları
+      // aynı dizinde görünür: #include "ad.h" onları bulur
+      const file = `/${ad.endsWith(".c") ? ad : uzantiDegistir(ad, ".c")}`;
+      const b = buildProgram({ ...derleyiciDosyalari(DEPO), [file]: src }, [file], { lib: LIB, target: "bios" });
+      if (b.errors.length) return basarisiz(b.errors.map((e) => ({ line: e.line, col: e.col || undefined, message: e.message, file: e.file && e.file !== file ? e.file.replace(/^\//, "") : undefined })));
+      res = { image: b.image, ranges: b.ranges, symbols: new Map([["main", 0x4000]]), listing: b.listing };
+      boyut = { tr: `kod ve sabitler ${b.romSize} bayt, RAM ${b.ramSize} bayt`, en: `code and constants ${b.romSize} bytes, RAM ${b.ramSize} bytes` };
+    } else {
+      const a = assemble(src);
+      if (a.errors.length) return basarisiz(a.errors);
+      if (!a.ranges.length) return basarisiz([], { tr: "Program boş.", en: "The program is empty." });
+      res = a;
+      boyut = { tr: `${a.symbols.size} sembol`, en: `${a.symbols.size} symbols` };
     }
-    if (!res.ranges.length) {
-      setInfo({ tr: "Program boş.", en: "The program is empty." });
-      return null;
-    }
-    return res;
+    setErrors([]);
+    const { hex, entry, size } = programHex(res as ReturnType<typeof assemble>);
+    const d: Derleme = {
+      ad, hex, entry, size, liste: listeMetni(res.listing),
+      ozet: { tr: `${size} bayt (0x${hex4(size)}), giriş 0x${hex4(entry)}, ${boyut.tr}`, en: `${size} bytes (0x${hex4(size)}), entry 0x${hex4(entry)}, ${boyut.en}` },
+    };
+    setDerleme(d);
+    return d;
+  };
+
+  /** Yalnız derler: makineye dokunmaz; hataları ya da çıktının özetini gösterir, HEX ve liste indirilebilir olur */
+  const build = () => {
+    if (busy) return;
+    const d = compile();
+    if (d) setInfo({ tr: `Derlendi: ${d.ozet.tr}. HEX ve liste aşağıdan indirilebilir.`, en: `Built: ${d.ozet.en}. The HEX and listing can be downloaded below.` });
   };
 
   /** Gerçek kartla aynı akış: reset → BIOS açılır → monitörde L/F → HEX kayıtları → (G). */
@@ -296,7 +364,7 @@ export function MachineBench({ switcher }: { switcher: ReactNode }) {
     if (busy) return;
     const res = compile();
     if (!res) return;
-    const { hex, entry, size } = programHex(res);
+    const { hex, entry, size } = res;
     resetMachine();
     term.push(10);
     m.runUntil(() => tail.current === "> ", 4_000_000);
@@ -353,7 +421,7 @@ export function MachineBench({ switcher }: { switcher: ReactNode }) {
     if (busy) return;
     const res = compile();
     if (!res) return;
-    const { hex } = programHex(res);
+    const { hex } = res;
     let link: WebSerialLink | null = null;
     try {
       link = await WebSerialLink.open(baud);
@@ -427,23 +495,91 @@ export function MachineBench({ switcher }: { switcher: ReactNode }) {
     const text = kayitliKaynak(name);
     setProg(name);
     setSrc(text);
-    langManual.current = false;
-    setLang(dilBul(text) ?? ornekDili(name));
+    try {
+      localStorage.setItem(SON_PROGRAM, name);
+    } catch {
+      /* depolama kapalı: seçim yalnız bu oturumda */
+    }
+    // kendi dosyasında dil uzantıdan (içerik boş ya da belirsiz olabilir), örnekte içerikten
+    langManual.current = kendiMi(name);
+    setLang(kendiMi(name) ? progDili(name) : (dilBul(text) ?? ornekDili(name)));
     setErrors([]);
+    setDerleme(null);
+    setSilOnay(false);
   };
   const edit = (text: string) => {
     setSrc(text);
-    kaynakKaydet(prog, text);
+    setDerleme(null);
+    if (!kaynakKaydet(prog, text)) setInfo(DEPO_DOLU);
     if (!langManual.current) setLang((l) => dilBul(text) ?? l);
   };
   const chooseLang = (l: Dil) => {
     langManual.current = true;
     setLang(l);
     setErrors([]);
+    setDerleme(null);
   };
   const restoreExample = () => {
     kaynakKaydet(prog, EXAMPLES[prog]);
     pick(prog);
+  };
+
+  // ---- kendi dosyaların: yeni, kopya, bilgisayardan aç, sil, indir (saklama ve ad kuralı dosyalar.ts'te)
+  const kendi = kendiMi(prog);
+  /** Yeni dosyanın uzantısı yazılmamışsa: düzenleyicideki dile göre (başlık dosyasında .h) */
+  const varsayilanUzanti: Uzanti = kendi && prog.endsWith(".h") ? ".h" : lang === "c" ? ".c" : ".s";
+  const adayAd = yeniAd.trim() ? dosyaAdiDuzelt(yeniAd, varsayilanUzanti) : bosAd(dosyalar, varsayilanUzanti);
+  const adHatasi = adayAd === null
+    ? t(
+        `Bu ad kullanılamaz: harf, rakam, - ve _ (en çok ${AD_SINIRI} karakter); uzantı .c, .s ya da .h.`,
+        `This name cannot be used: letters, digits, - and _ (at most ${AD_SINIRI} characters); the extension is .c, .s or .h.`,
+      )
+    : dosyalar.includes(adayAd) ? t(`${adayAd} zaten var.`, `${adayAd} already exists.`) : null;
+  /** `icerik` verilmezse uzantının boş şablonu */
+  const dosyaOlustur = (icerik?: string) => {
+    if (adayAd === null || adHatasi) return;
+    const uzanti = adayAd.slice(adayAd.lastIndexOf(".")) as Uzanti;
+    if (!dosyaYaz(DEPO, adayAd, icerik ?? SABLON[uzanti] ?? "")) {
+      setInfo(DEPO_DOLU);
+      return;
+    }
+    setDosyalar(dosyaListesi(DEPO));
+    setYeniAd("");
+    pick(KENDI + adayAd);
+    setInfo({ tr: `${adayAd} oluşturuldu; bu tarayıcıda saklanır.`, en: `Created ${adayAd}; it is stored in this browser.` });
+  };
+  /** Bilgisayardaki dosyaları dosyalarına ekler; aynı adda dosya varsa üstüne yazmaz */
+  const dosyalariAc = async (liste: FileList | null) => {
+    const eklenen: string[] = [];
+    const atlanan: string[] = [];
+    for (const f of Array.from(liste ?? [])) {
+      const ad = dosyaAdiDuzelt(f.name, ".c");
+      if (ad === null || dosyaListesi(DEPO).includes(ad) || !dosyaYaz(DEPO, ad, (await f.text()).replace(/\r\n?/g, "\n"))) atlanan.push(f.name);
+      else eklenen.push(ad);
+    }
+    setDosyalar(dosyaListesi(DEPO));
+    if (eklenen.length) pick(KENDI + eklenen[0]);
+    const atl = atlanan.join(", ");
+    setInfo({
+      tr: `${eklenen.length} dosya eklendi${atlanan.length ? `; atlanan (ad kullanılamıyor, zaten var ya da depo dolu): ${atl}` : ""}.`,
+      en: `Added ${eklenen.length} file(s)${atlanan.length ? `; skipped (unusable name, already exists or storage full): ${atl}` : ""}.`,
+    });
+  };
+  const dosyayiSil = () => {
+    const ad = kendiAdi(prog);
+    dosyaSil(DEPO, ad);
+    setDosyalar(dosyaListesi(DEPO));
+    pick(ORDER[0]);
+    setInfo({ tr: `${ad} silindi.`, en: `Deleted ${ad}.` });
+  };
+  /** Hata satırına git: imleç oraya, satır görünür olacak kadar kaydır */
+  const satiraGit = (line: number, col?: number) => {
+    const el = editorRef.current;
+    if (!el) return;
+    const k = satirKonumu(src, line, col);
+    el.focus();
+    el.setSelectionRange(k, k);
+    el.scrollTop = Math.max(0, (line - 4) * (parseFloat(getComputedStyle(el).lineHeight) || 20));
   };
 
   // ---- klavye: VGA ekranı odaktayken tuşlar PS/2 set 2 kodlarına çevrilir
@@ -524,6 +660,7 @@ export function MachineBench({ switcher }: { switcher: ReactNode }) {
   const seconds = m.cycles / CPU_HZ;
   const shortcuts: Shortcut[] = [
     { keys: "Ctrl+Enter", what: t("Düzenleyicide: derleyip RAM'e yükler ve çalıştırır", "In the editor: compile, load into RAM and run") },
+    { keys: "Ctrl+B", what: t("Düzenleyicide: yalnız derler (hatalar, boyut, HEX ve liste)", "In the editor: build only (errors, size, HEX and listing)") },
     { keys: t("Ekrana tıkla", "Click the screen"), what: t("Klavye PS/2 olarak karta gider (ABD düzeni)", "The keyboard goes to the board as PS/2 (US layout)") },
     { keys: t("Terminale tıkla", "Click the terminal"), what: t("Tuşlar UART'tan monitöre gider", "Keys go to the monitor over UART") },
   ];
@@ -607,22 +744,60 @@ export function MachineBench({ switcher }: { switcher: ReactNode }) {
                 <optgroup label="C">
                   {ORDER.filter((n) => ornekDili(n) === "c").map((n) => <option key={n} value={n}>{LABELS[n] ? sec(LABELS[n], dil) : n}</option>)}
                 </optgroup>
+                {dosyalar.length > 0 && (
+                  <optgroup label={t("Dosyalarım", "My files")}>
+                    {dosyalar.map((ad) => <option key={ad} value={KENDI + ad}>{ad}</option>)}
+                  </optgroup>
+                )}
               </select>
+              <Menu label={t("Dosya", "File")} placement="up" title={t("Kendi dosyaların: yeni, kopya, bilgisayardan aç, indir, sil", "Your own files: new, copy, open from disk, download, delete")}>
+                <div className="menu-col">
+                  <p className="menu-baslik">{t("Yeni dosya", "New file")}</p>
+                  <label className="field">
+                    <span>{t("Ad (boş bırakırsan sıradaki ad verilir)", "Name (leave empty for the next free name)")}</span>
+                    <input className="mono" value={yeniAd} onChange={(e) => setYeniAd(e.target.value)} placeholder={bosAd(dosyalar, varsayilanUzanti)} aria-label={t("Yeni dosyanın adı", "New file name")} spellCheck={false} />
+                  </label>
+                  <p className="muted small" role="status">{adHatasi ?? t(`Oluşturulacak: ${adayAd}`, `Will create: ${adayAd}`)}</p>
+                  <button data-kapat onClick={() => dosyaOlustur()} disabled={!!adHatasi} title={t("Boş şablonla başlar", "Starts from the empty template")}>
+                    {t("Yeni dosya oluştur", "Create new file")}
+                  </button>
+                  <button data-kapat onClick={() => dosyaOlustur(src)} disabled={!!adHatasi} title={t("Düzenleyicideki programı bu adla dosyalarına kaydeder", "Saves the program in the editor to your files under this name")}>
+                    {t("Bu programın kopyasını kaydet", "Save a copy of this program")}
+                  </button>
+                  <button onClick={() => dosyaSec.current?.click()} title={t(".c, .s ve .h dosyalarını dosyalarına ekler", "Adds .c, .s and .h files to your files")}>
+                    {t("Bilgisayardan aç…", "Open from disk…")}
+                  </button>
+                  <input ref={dosyaSec} type="file" accept=".c,.s,.h" multiple hidden onChange={(e) => { void dosyalariAc(e.target.files); e.target.value = ""; }} />
+                  <p className="menu-baslik">{kaynakAdi(prog)}</p>
+                  <button data-kapat onClick={() => indir(kaynakAdi(prog), src)}>{t("Kaynağı indir", "Download source")}</button>
+                  {!kendi && src !== EXAMPLES[prog] && (
+                    <button data-kapat onClick={restoreExample} title={t("Değişiklikleri at, örneğin aslına dön", "Discard your changes and go back to the original example")}>
+                      {t("Örneğin aslına dön", "Restore the original example")}
+                    </button>
+                  )}
+                  {kendi && !silOnay && <button onClick={() => setSilOnay(true)}>{t("Sil…", "Delete…")}</button>}
+                  {kendi && silOnay && (
+                    <div className="row">
+                      <button data-kapat onClick={dosyayiSil}>{t("Evet, sil", "Yes, delete")}</button>
+                      <button onClick={() => setSilOnay(false)}>{t("Vazgeç", "Cancel")}</button>
+                    </div>
+                  )}
+                  <p className="muted small">
+                    {t(
+                      "Dosyaların bu tarayıcıda saklanır; yedeği için kaynağı indir. C dosyaların kendi .h dosyalarını #include \"ad.h\" ile kullanabilir.",
+                      "Your files are stored in this browser; download the source to keep a backup. Your C files can use your own .h files with #include \"name.h\".",
+                    )}
+                  </p>
+                </div>
+              </Menu>
               <div className="seg" role="group" aria-label={t("Dil", "Language")}>
                 <button className={lang === "asm" ? "on" : ""} aria-pressed={lang === "asm"} onClick={() => chooseLang("asm")} title={t("as16 ile derlenir", "Assembled with as16")}>Assembly</button>
-                <button className={lang === "c" ? "on" : ""} aria-pressed={lang === "c"} onClick={() => chooseLang("c")} title={t("cc16 C derleyicisiyle derlenir (BIOS hedefi)", "Compiled with the cc16 C compiler (BIOS target)")}>C</button>
+                <button className={lang === "c" ? "on" : ""} aria-pressed={lang === "c"} onClick={() => chooseLang("c")} title={t("cc16 C derleyicisiyle derlenir (BIOS üzerinde 0x4000'dan çalışır)", "Compiled with the cc16 C compiler (runs on the BIOS from 0x4000)")}>C</button>
               </div>
-              <span className="hint-text grow">
-                {lang === "c" ? t("cc16 · BIOS üzerinde 0x4000'dan çalışır", "cc16 · runs on the BIOS from 0x4000") : t("as16 ile derlenir", "built with as16")}
-                {src !== EXAMPLES[prog] && (
-                  <>
-                    {" · "}
-                    <button className="link" onClick={restoreExample} title={t("Değişiklikleri at, örneğin aslına dön", "Discard your changes and go back to the original example")}>
-                      {t("örneğe dön", "restore example")}
-                    </button>
-                  </>
-                )}
-              </span>
+              <span className="grow" />
+              <button onClick={build} disabled={!!busy} title={t("Yalnız derler, makineye dokunmaz: hatalar ya da boyut; HEX ve liste indirilebilir olur (Ctrl+B)", "Builds only, without touching the machine: errors or size; the HEX and listing become downloadable (Ctrl+B)")}>
+                <Simge ad="derle" />{t("Derle", "Build")}
+              </button>
               <button className="primary" onClick={() => void upload("ram")} disabled={!!busy} title="Ctrl+Enter"><Simge ad="yukle" />{t("Derle ve RAM'e yükle", "Compile and load into RAM")}</button>
               <button
                 onClick={() => void upload("flash")}
@@ -684,28 +859,50 @@ export function MachineBench({ switcher }: { switcher: ReactNode }) {
               </Menu>
             </div>
             <KodAlani
+              ref={editorRef}
               id="cpu16-msrc"
               value={src}
               dil={lang}
-              hataliSatirlar={errors.map((e) => e.line)}
+              hataliSatirlar={errors.filter((e) => !e.file).map((e) => e.line)}
               aria-label={lang === "c" ? t("C kaynak kodu", "C source code") : t("Assembly kaynak kodu", "Assembly source code")}
               onChange={(e) => edit(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+                if (!(e.ctrlKey || e.metaKey)) return;
+                if (e.key === "Enter") {
                   e.preventDefault();
                   void upload("ram");
+                } else if (e.key.toLowerCase() === "b") {
+                  e.preventDefault();
+                  build();
                 }
               }}
             />
             {errors.length > 0 && (
               <ol className="bench-errors">
-                {errors.map((e, i) => (
-                  <li key={i}>{t(`satır ${e.line}: ${e.col ? `${e.col}. sütun: ` : ""}`, `line ${e.line}${e.col ? `, column ${e.col}` : ""}: `)}{e.message}</li>
-                ))}
+                {errors.map((e, i) => {
+                  const yer = t(`satır ${e.line}${e.col ? `, ${e.col}. sütun` : ""}`, `line ${e.line}${e.col ? `, column ${e.col}` : ""}`);
+                  return (
+                    <li key={i}>
+                      {/* başka dosyadaki (#include edilen) hatanın satırına gidilemez: dosya adıyla yazılır */}
+                      {e.file ? `${e.file}, ${yer}` : <button className="link" onClick={() => satiraGit(e.line, e.col)} title={t("Satıra git", "Go to the line")}>{yer}</button>}
+                      {": "}{e.message}
+                    </li>
+                  );
+                })}
               </ol>
             )}
             <div className="panel-foot">
               <p className="info" role="status">{sec(info, dil)}</p>
+              {derleme && (
+                <>
+                  <button className="link" onClick={() => indir(uzantiDegistir(derleme.ad, ".hex"), derleme.hex)} title={t("Intel HEX: BIOS önyükleyicisinin (L / F komutu) ve programlayıcının okuduğu biçim", "Intel HEX: the format the BIOS loader (L / F command) and the programmer read")}>
+                    {t("HEX indir", "Download HEX")}
+                  </button>
+                  <button className="link" onClick={() => indir(uzantiDegistir(derleme.ad, ".lst"), derleme.liste)} title={t("Liste: her satırın adresi ve baytları (gerçek kartta hata ararken adres ↔ kaynak)", "Listing: the address and bytes of every line (address ↔ source when debugging the real board)")}>
+                    {t("Liste indir", "Download listing")}
+                  </button>
+                </>
+              )}
             </div>
             {testOut && <pre className="bench-uart" aria-label={t("Kart testi sonucu", "Board test result")}>{testOut}</pre>}
             {boardTerm.text && (

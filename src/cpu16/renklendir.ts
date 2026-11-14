@@ -96,3 +96,15 @@ export function renklendir(kaynak: string, dil: Dil): Parca[][] {
   }
   return satirlar;
 }
+
+/** Metinde `satir`ın (1'den) başındaki, verilirse `sutun`undaki (1'den) karakterin konumu; satır yoksa metnin sonu */
+export function satirKonumu(metin: string, satir: number, sutun = 1): number {
+  let k = 0;
+  for (let s = 1; s < satir; s++) {
+    const son = metin.indexOf("\n", k);
+    if (son < 0) return metin.length;
+    k = son + 1;
+  }
+  const satirSonu = metin.indexOf("\n", k);
+  return Math.min(k + Math.max(0, sutun - 1), satirSonu < 0 ? metin.length : satirSonu);
+}

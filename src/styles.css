@@ -1186,7 +1186,8 @@ button.ozet-satir:hover .ozet-cubuk i { background: var(--accent); }
 .bench-main > .bench-src.fill { flex: 1 1 auto; height: auto; margin-top: calc(-1 * var(--sp-6)); border-top: 0; }
 .bench-src .panel-head { min-height: 2.75rem; padding: var(--sp-1) var(--sp-3) var(--sp-1) var(--sp-4); gap: var(--sp-2); row-gap: var(--sp-1); border-bottom: 1px solid var(--border); }
 .bench-src .panel-head h2 { font: 600 var(--fs-sm)/1 var(--mono); }
-.bench-src .panel-head select { flex: 0 1 18rem; min-width: 8rem; }
+/* seçici dar başlar, yer varsa büyür: araç satırı (Dosya, dil, Derle, yükle, EEPROM, Gerçek kart) tek satırda kalsın */
+.bench-src .panel-head select { flex: 1 1 10rem; max-width: 18rem; min-width: 8rem; }
 .bench-src .panel-head .hint-text { flex: 1 1 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* renkli editör (cpu16/KodAlani.tsx): saydam yazılı textarea, arkasında aynı ölçülerle renkli <pre> */
 .kod-alani { flex: 1 1 auto; min-height: 120px; display: grid; position: relative; overflow: hidden; background: var(--surface-1); }

@@ -525,7 +525,8 @@ export function Menu({ label, title, children, align = "start", placement = "dow
   placement?: "down" | "up";
   /** kapalıyken de içerik sayfada (gizli) dursun: içindeki düğmelerin durumu dışarıdan okunabilsin */
   keepMounted?: boolean;
-  /** içindeki herhangi bir seçim (bağlantı, düğme, onay kutusu) kutuyu kapatır */
+  /** içindeki herhangi bir seçim (bağlantı, düğme, onay kutusu) kutuyu kapatır; kapalıyken yalnız
+   * bağlantılar ve `data-kapat` taşıyan öğeler (işi tek tıkla biten düğmeler) */
   secinceKapan?: boolean;
   className?: string;
 }) {
@@ -568,7 +569,7 @@ export function Menu({ label, title, children, align = "start", placement = "dow
       </button>
       {(open || keepMounted) && (
         // bağlantı (ör. başka bölüm) kutuyu kapatır; secinceKapan'da her seçim
-        <div id={id} className={`menu-pop ${align} ${placement}`} hidden={!open} onClick={(e) => (e.target as Element).closest(secinceKapan ? "a[href], button, input" : "a[href]") && setOpen(false)}>
+        <div id={id} className={`menu-pop ${align} ${placement}`} hidden={!open} onClick={(e) => (e.target as Element).closest(secinceKapan ? "a[href], button, input" : "a[href], [data-kapat]") && setOpen(false)}>
           {children}
         </div>
       )}

@@ -206,6 +206,14 @@ describe("önyükleyici (Intel HEX, UART)", () => {
     expect(m.video.vram[row * 160 + 1]).toBe(0x1e);
   });
 
+  it("yeni.s (Web IDE'nin boş assembly şablonu) yüklenir, selamını yazar ve monitöre döner", async () => {
+    const m = bootBios();
+    const res = await uploadHex(linkFor(m), programHex(example("yeni")).hex, { mode: "ram", run: true });
+    expect(res.ok, res.message).toBe(true);
+    expect(m.runUntil(() => m.uartOutput.endsWith("assembly programim.\r\n> "), 2_000_000)).toBe(true);
+    expect(m.renderText()).toContain("Merhaba! Bu benim ilk assembly programim.");
+  });
+
   it("sağlama hatası '!' (yeniden gönderilebilir), izinsiz adres 'X', ESC iptal", () => {
     const m = bootBios();
     m.uartSend("L\r");

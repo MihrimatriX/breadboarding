@@ -13,7 +13,12 @@ import { turAdimlari, turdakiYeri } from "../../src/board3d/anlatim.ts";
 import { pinKonumu } from "../../src/board3d/PinDiyagrami.tsx";
 import { asamaDilimleri, secimOku } from "../../src/board3d/kurulum.ts";
 import { bbPencere } from "../../src/board3d/bbKurulum.ts";
-import { renklendir, type Parca } from "../../src/cpu16/renklendir.ts";
+import {
+  KENDI, UZANTILAR, bosAd, derleyiciDosyalari, dosyaAdiDuzelt, dosyaDili, dosyaListesi, dosyaOku, dosyaSil, dosyaYaz, kendiAdi, kendiMi, listeMetni, uzantiDegistir,
+  type Depo,
+} from "../../src/cpu16/dosyalar.ts";
+import { renklendir, satirKonumu, type Parca } from "../../src/cpu16/renklendir.ts";
+import { assemble } from "../asm/assembler.ts";
 import { bolumKatalogu, bolumleri } from "../board/bolum-bilgi.ts";
 import { boardLayout } from "../board/layout.ts";
 import { buildFullMachineBoard } from "../board/machine-board.ts";
@@ -220,5 +225,100 @@ describe("arayüz: Web IDE'nin sözdizimi renklendirmesi (src/cpu16/renklendir.t
     expect(turler(s[2])).toEqual([["etiket", "UART"], ["sayi", "0xFF00"]]);
     expect(turler(s[3])).toEqual([["etiket", "SP_UST"], ["sayi", "100"]]);
     expect(turler(s[4])).toEqual([["komut", "add"], ["yazmac", "sp"], ["yazmac", "sp"], ["sayi", "2"]]);
+  });
+});
+
+describe("arayüz: Web IDE'de kendi dosyaların (src/cpu16/dosyalar.ts)", () => {
+  /** bellekte depo; `sinir` verilirse o kadar anahtardan sonra dolar (localStorage kotası gibi) */
+  const depo = (sinir = Infinity): Depo & { m: Map<string, string> } => {
+    const m = new Map<string, string>();
+    return {
+      m,
+      getItem: (k) => m.get(k) ?? null,
+      setItem: (k, v) => {
+        if (!m.has(k) && m.size >= sinir) throw new Error("QuotaExceededError");
+        m.set(k, v);
+      },
+      removeItem: (k) => void m.delete(k),
+    };
+  };
+
+  it("yaz, listele (oluşturulma sırasıyla), oku, üstüne yaz, sil", () => {
+    const d = depo();
+    expect(dosyaListesi(d)).toEqual([]);
+    expect(dosyaYaz(d, "oyun.c", "int main(void) { return 0; }")).toBe(true);
+    expect(dosyaYaz(d, "sabit.h", "#define N 3")).toBe(true);
+    expect(dosyaYaz(d, "oyun.c", "/* ikinci */")).toBe(true);
+    expect(dosyaListesi(d)).toEqual(["oyun.c", "sabit.h"]);
+    expect(dosyaOku(d, "oyun.c")).toBe("/* ikinci */");
+    expect(dosyaOku(d, "yok.c")).toBeNull();
+    // derleyici dosyaları kök dizinde görür: #include "sabit.h" → /sabit.h
+    expect(derleyiciDosyalari(d)).toEqual({ "/oyun.c": "/* ikinci */", "/sabit.h": "#define N 3" });
+    dosyaSil(d, "oyun.c");
+    expect(dosyaListesi(d)).toEqual(["sabit.h"]);
+    expect(dosyaOku(d, "oyun.c")).toBeNull();
+  });
+
+  it("depo dolu ya da bozuksa veri kaybı sessiz kalmaz: yazma false döner, bozuk dizin boş listedir", () => {
+    const dolu = depo(0);
+    expect(dosyaYaz(dolu, "a.c", "x")).toBe(false);
+    expect(dosyaListesi(dolu)).toEqual([]);
+    const bozuk = depo();
+    bozuk.m.set("cpu16.dosyalar", "{bozuk json");
+    expect(dosyaListesi(bozuk)).toEqual([]);
+    bozuk.m.set("cpu16.dosyalar", '["a.c", 7, null]');
+    expect(dosyaListesi(bozuk)).toEqual(["a.c"]);
+  });
+
+  it("dil uzantıdan, çıktı adı kaynağın adından, boş ad sıradaki numaradan", () => {
+    expect([dosyaDili("a.s"), dosyaDili("a.c"), dosyaDili("a.h")]).toEqual(["asm", "c", "c"]);
+    expect([uzantiDegistir("oyun.c", ".hex"), uzantiDegistir("a.b.s", ".lst")]).toEqual(["oyun.hex", "a.b.lst"]);
+    expect(bosAd([], ".c")).toBe("program1.c");
+    expect(bosAd(["program1.c", "program2.c", "program1.s"], ".c")).toBe("program3.c");
+    // seçicide kendi dosyası örnekle aynı adı taşıyabilir: önek ayırır
+    expect(kendiMi("yilan.c")).toBe(false);
+    expect([kendiMi(KENDI + "yilan.c"), kendiAdi(KENDI + "yilan.c")]).toEqual([true, "yilan.c"]);
+  });
+
+  it("dosyaAdiDuzelt: her ad kuralının uyması gereken sözleşme", () => {
+    // uzantısız ada varsayılan eklenir; yazılmış geçerli uzantı korunur
+    expect(dosyaAdiDuzelt("oyun", ".c")).toBe("oyun.c");
+    expect(dosyaAdiDuzelt("oyun", ".s")).toBe("oyun.s");
+    expect(dosyaAdiDuzelt("kesme.s", ".c")).toBe("kesme.s");
+    expect(dosyaAdiDuzelt("sabitler.h", ".c")).toBe("sabitler.h");
+    // boş, yalnız boşluk ya da yalnız uzantı: ad değil
+    for (const ham of ["", "   ", ".c", " .h "]) expect(dosyaAdiDuzelt(ham, ".c"), JSON.stringify(ham)).toBeNull();
+    // seçilen kural: boşluk "_" olur, Türkçe harf kalır, uzantı küçük harfe çevrilir; klasör, bilinmeyen
+    // uzantı, gövdede nokta ve çok uzun ad reddedilir
+    expect(dosyaAdiDuzelt("  yılan oyunu ", ".c")).toBe("yılan_oyunu.c");
+    expect(dosyaAdiDuzelt("OYUN.C", ".s")).toBe("OYUN.c");
+    for (const ham of ["a/b.c", "..\\gizli.h", "notlar.txt", "a.b.c", "x".repeat(41)]) expect(dosyaAdiDuzelt(ham, ".c"), ham).toBeNull();
+    expect(dosyaAdiDuzelt("x".repeat(40), ".c")).toBe(`${"x".repeat(40)}.c`);
+    // kabul edilen ad: bilinen bir uzantıyla biter, yol ayırıcısı ve baş / son boşluğu taşımaz, ikinci kez
+    // düzeltilince değişmez (#include "ad.h", localStorage anahtarı ve indirilen dosya adı bu ada güvenir)
+    for (const ham of ["oyun", " oyun.c ", "yılan oyunu", "a/b.c", "..\\gizli.h", "notlar.txt", "x".repeat(200), "CON.c", "a.b.c"]) {
+      const ad = dosyaAdiDuzelt(ham, ".c");
+      if (ad === null) continue;
+      expect(UZANTILAR.some((u) => ad.endsWith(u) && ad.length > u.length), ham).toBe(true);
+      expect(/[\\/]/.test(ad), ham).toBe(false);
+      expect(ad, ham).toBe(ad.trim());
+      expect(dosyaAdiDuzelt(ad, ".s"), ham).toBe(ad);
+    }
+  });
+
+  it("liste metni: adres, baytlar ve kaynak satırı (asm --list biçimi); satır konumu hataya gitmek için", () => {
+    const a = assemble("        .org 0x4000\nmain:   LI   r0, 1\n        RET\n");
+    expect(a.errors).toEqual([]);
+    const satirlar = listeMetni(a.listing).trimEnd().split("\n");
+    expect(satirlar.some((l) => /^4000  [0-9a-f]{2} [0-9a-f]{2}\s+main:   LI   r0, 1$/.test(l)), satirlar.join("|")).toBe(true);
+    expect(satirlar.every((l) => /^[0-9A-F]{4}  /.test(l))).toBe(true);
+
+    const metin = "bir\niki\n\ndort";
+    expect(satirKonumu(metin, 1)).toBe(0);
+    expect(satirKonumu(metin, 2)).toBe(4);
+    expect(satirKonumu(metin, 2, 3)).toBe(6);
+    expect(satirKonumu(metin, 2, 99)).toBe(7); // sütun satırı aşmaz
+    expect(satirKonumu(metin, 4)).toBe(9);
+    expect(satirKonumu(metin, 9)).toBe(metin.length); // olmayan satır: metnin sonu
   });
 });
