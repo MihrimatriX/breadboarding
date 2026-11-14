@@ -1,0 +1,3 @@
+# Metin dosyaları her platformda LF satır sonuyla açılır. Üretilen dosyaları (KiCad, deney rehberleri, SVG,
+# mikrokod kopyası) depodakiyle bayt bayt karşılaştıran testler Windows'ta CRLF ile açılan kopyada kırılıyordu.
+* text=auto eol=lf
