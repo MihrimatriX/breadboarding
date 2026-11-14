@@ -9,7 +9,7 @@
 
 import { forwardRef, useMemo, useRef, type CSSProperties, type KeyboardEvent, type TextareaHTMLAttributes } from "react";
 import type { Dil } from "./dil";
-import { renklendir, satirGirintisi, sekmeBoslugu } from "./renklendir";
+import { renklendir, satirGirintisi, satirKonumu, sekmeBoslugu } from "./renklendir";
 
 type Ozellikler = Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, "value"> & {
   value: string;
@@ -27,7 +27,16 @@ function yaz(el: HTMLTextAreaElement, metin: string): void {
   el.dispatchEvent(new Event("input", { bubbles: true }));
 }
 
-/** ref textarea'ya gider (satıra gitme, seçim) */
+/** Satıra git (hata listesinden): imleç oraya (sütun verilirse sütununa), satır görünür olacak kadar kaydır */
+export function satiraGit(el: HTMLTextAreaElement | null, satir: number, sutun?: number): void {
+  if (!el) return;
+  const k = satirKonumu(el.value, satir, sutun);
+  el.focus();
+  el.setSelectionRange(k, k);
+  el.scrollTop = Math.max(0, (satir - 4) * (parseFloat(getComputedStyle(el).lineHeight) || 20));
+}
+
+/** ref textarea'ya gider (satiraGit, seçim) */
 export const KodAlani = forwardRef<HTMLTextAreaElement, Ozellikler>(function KodAlani({ value, dil, hataliSatirlar = [], satirNo = false, onScroll, onKeyDown, ...ta }, ref) {
   const kod = useRef<HTMLElement>(null);
   const numara = useRef<HTMLDivElement>(null);

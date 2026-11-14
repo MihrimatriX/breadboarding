@@ -1,4 +1,4 @@
-// Web IDE'de kullanıcının kendi dosyaları ve derleme çıktıları. Dosyalar örnek programların yanında,
+// Web IDE'de kullanıcının kendi dosyaları ve dosya indirme. Dosyalar örnek programların yanında,
 // tarayıcıda (localStorage) saklanır: bir dizin anahtarı (adlar, oluşturulma sırasıyla) ve dosya başına bir
 // içerik anahtarı. Örnekler üzerindeki değişiklikler buraya girmez (MachineBench onları örneğin adıyla
 // saklar). Saf: depo parametredir (tarayıcıda localStorage, testte bellekteki bir Map), DOM'a dokunan tek
@@ -102,16 +102,7 @@ export function derleyiciDosyalari(depo: Depo): Record<string, string> {
   return Object.fromEntries(dosyaListesi(depo).map((ad) => [`/${ad}`, dosyaOku(depo, ad) ?? ""]));
 }
 
-// ---------------------------------------------------------------- derleme çıktısı
-
-const hex4 = (n: number) => (n & 0xffff).toString(16).toUpperCase().padStart(4, "0");
-
-/** as16 listesi düz metin olarak (komut satırındaki `asm --list` ile aynı biçim): adres, baytlar, kaynak satırı */
-export function listeMetni(liste: readonly { addr: number; bytes: readonly number[]; source: string }[]): string {
-  return liste.map((l) => `${hex4(l.addr)}  ${l.bytes.map((b) => b.toString(16).padStart(2, "0")).join(" ").slice(0, 23).padEnd(23)}  ${l.source}`.trimEnd()).join("\n") + "\n";
-}
-
-/** Metni dosya olarak indirir (tarayıcıda) */
+/** Metni dosya olarak indirir (tarayıcıda): kaynak, HEX, liste */
 export function indir(ad: string, metin: string): void {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([metin], { type: "text/plain;charset=utf-8" }));

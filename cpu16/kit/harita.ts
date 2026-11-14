@@ -4,18 +4,17 @@
 // dışındaki iki küçük devre (EEPROM programlayıcı, FF00 LED mandalı) deney setinin verisinden gelir.
 // npm run cpu16 -- kit yeniler; cpu16/tests/kit.test.ts depodaki belgenin güncel olduğunu denetler.
 
-import { PARCA_EN } from "../../src/board3d/adlar.ts";
+import { parcaBasligi } from "../../src/board3d/adlar.ts";
+import { renkAdi, type Dil } from "../board/breadboard/plan.ts";
 import type { TelRengi } from "../board/breadboard/renk.ts";
 import { PASSIVES } from "../board/passives.ts";
 import { KART_SIRASI } from "../breadboard/panolar.ts";
-import { kartPlaniKur, makinePlaniKur } from "../breadboard/plan.ts";
-import { CPU_BB_RENKLERI } from "../breadboard/renk.ts";
+import { makineBbPlani } from "../breadboard/plan.ts";
+import { cpuBbRenkleri } from "../breadboard/renk.ts";
 import { BB_VERILERI } from "../breadboard/veri/index.ts";
 import { chip } from "../chips/library.ts";
 import { DENEYLER, dosyaAdi } from "./deneyler.ts";
-import { KIT_DIR, updateGuide, type KitData } from "./rehber.ts";
-
-type Dil = "tr" | "en";
+import { KIT_DIR, natural, updateGuide, type KitData } from "./rehber.ts";
 
 /** Durak: birlikte alınıp kurulan deneyler. Sırası kurulum sırasıdır; son durak isteğe bağlı. */
 export interface Durak {
@@ -36,10 +35,10 @@ export const DURAKLAR: Durak[] = [
  * beslemesini ve 100 nF'ını bağla. Test ve arıza arama dahil değil. Kişiden kişiye çok değişir: belge,
  * Durak 1'de kendi hızını ölçüp sayıları ona göre ölçeklemeyi söyler.
  */
-export const TEL_DAKIKA = 1.5;
-export const CIP_DAKIKA = 2;
+const TEL_DAKIKA = 1.5;
+const CIP_DAKIKA = 2;
 
-export interface Yuk {
+interface Yuk {
   cip: number;
   pasif: number;
   board: number;
@@ -50,7 +49,7 @@ export interface Yuk {
 /** deney no → değer */
 type DeneyBasina = Map<number, number>;
 
-export interface HaritaVerisi {
+interface HaritaVerisi {
   /** deney no → iş yükü; donanımı olmayan deneyde hepsi 0 */
   deneyler: Map<number, Yuk>;
   /** parça numarası → deney başına adet */
@@ -67,7 +66,7 @@ const ekle = <K>(m: Map<K, DeneyBasina>, k: K, deney: number, n: number) => {
   d.set(deney, (d.get(deney) ?? 0) + n);
 };
 
-export function haritaVerisi(data: KitData): HaritaVerisi {
+function haritaVerisi(data: KitData): HaritaVerisi {
   const deneyler = new Map<number, Yuk>(DENEYLER.map((d) => [d.no, { cip: 0, pasif: 0, board: 0, tel: 0, kesimM: 0 }]));
   const cipler = new Map<string, DeneyBasina>();
   const pasifler = new Map<string, DeneyBasina>();
@@ -78,9 +77,8 @@ export function haritaVerisi(data: KitData): HaritaVerisi {
   };
 
   // panolar: parçalar ve teller aşamalarıyla; "taban" aşamasının deneyi yok, panonun ilk deneyine yazılır
-  const board = data.boards.anakart;
-  const planlar = KART_SIRASI.map((k) => kartPlaniKur(board, k, BB_VERILERI[k]));
-  for (const p of planlar) {
+  const makine = makineBbPlani(BB_VERILERI, data.boards.anakart);
+  for (const p of makine.kartlar) {
     const ilk = Math.min(...p.tanim.asamalar.flatMap((a) => a.deney ?? []));
     const deneyi = (asama: number) => p.tanim.asamalar.find((a) => a.no === asama)?.deney ?? ilk;
     for (const b of p.yerlesim.boards) deneyler.get(deneyi(b.asama))!.board++;
@@ -92,36 +90,22 @@ export function haritaVerisi(data: KitData): HaritaVerisi {
       ekle(teller, t.renk, deneyi(t.asama), t.kesim / 1000);
     }
   }
-  // pano dışı: programlayıcı kartı (Deney 3) ve test kartının FF00 LED mandalı (Deney 8); yapıştırıcı
-  // çiplerin kapıları (unit) çipin kendisiyle sayılır
-  for (const e of [...data.elems.programlayici, ...data.elems.bilgisayar.filter((x) => x.card === "mem")]) {
-    if (!e.unit && e.deney! > 0) parca(e.part, !e.passive, e.deney!);
+  // pano dışı: deneylerin pano olmayan kartları (programlayıcı kartı, Deney 3; test kartının FF00 LED
+  // mandalı, Deney 8); yapıştırıcı çiplerin kapıları (unit) çipin kendisiyle sayılır
+  const panoDisi = DENEYLER.flatMap((d) => d.kartlar ?? []).filter((k) => !KART_SIRASI.includes(k.card));
+  for (const [b, liste] of Object.entries(data.elems)) {
+    for (const e of liste) if (!e.unit && e.deney! > 0 && panoDisi.some((k) => k.board === b && k.card === e.card)) parca(e.part, !e.passive, e.deney!);
   }
   // tek çiplik deneyler (Deney 2: 74HC00)
   for (const d of DENEYLER) if (d.cip) parca(d.cip, true, d.no);
 
-  const serit = makinePlaniKur(board, planlar).serit;
-  return { deneyler, cipler, pasifler, teller, serit: { soket: serit.soketler.length, boyMm: serit.boyMm } };
+  return { deneyler, cipler, pasifler, teller, serit: { soket: makine.serit.soketler.length, boyMm: makine.serit.boyMm } };
 }
 
 /** Tahmini kurulum süresi (saat): yalnız takma ve tel çekme */
-export const tahminiSaat = (y: Pick<Yuk, "cip" | "tel">): number => (y.tel * TEL_DAKIKA + y.cip * CIP_DAKIKA) / 60;
+const tahminiSaat =(y: Pick<Yuk, "cip" | "tel">): number => (y.tel * TEL_DAKIKA + y.cip * CIP_DAKIKA) / 60;
 
 // ---------------------------------------------------------------- markdown
-
-/** Tel renginin ve taşıdığı sinyal sınıfının İngilizcesi (Türkçesi renk tablosunda: breadboard/renk.ts) */
-const RENK_EN: Record<TelRengi, [ad: string, sinyal: string]> = {
-  kirmizi: ["red", "VCC rails and pins, inputs tied high; rail jumpers"],
-  siyah: ["black", "GND rails and pins, inputs tied low; rail jumpers"],
-  sari: ["yellow", "address lines, bank registers"],
-  mavi: ["blue", "data lines: buses, registers, ALU, memory"],
-  turuncu: ["orange", "chip selects, output and write enables"],
-  yesil: ["green", "microcode word, flags and other logic"],
-  beyaz: ["white", "clocks"],
-  mor: ["purple", "reset and interrupt lines"],
-  kahverengi: ["brown", "LEDs, buttons, RC networks, connectors"],
-  gri: ["gray", "other"], // CPU16 panolarında kullanılmaz (hesap8'in rengi)
-};
 
 const METIN = {
   // sütun başlıkları kısa: sekiz sütunlu tablo belgenin metin sütununa yana kaymadan sığsın
@@ -135,10 +119,8 @@ const METIN = {
   },
 } satisfies Record<Dil, Record<string, string>>;
 
-const natural = (a: string, b: string) => a.localeCompare(b, "tr", { numeric: true });
-
 /** Otomatik bölümün markdown'ı: duraklar, deney deney iş yükü, alışveriş listeleri */
-export function haritaBolumu(v: HaritaVerisi, dil: Dil = "tr"): string {
+function haritaBolumu(v: HaritaVerisi, dil: Dil = "tr"): string {
   const m = METIN[dil];
   // belgelerdeki yazım: Türkçede binlik boşluk ve ondalık virgül, İngilizcede virgül ve nokta. Boşluklar
   // bölünmez (U+00A0): dar tablo hücresinde "3 914" ya da "559 m" iki satıra bölünmesin
@@ -189,13 +171,14 @@ export function haritaBolumu(v: HaritaVerisi, dil: Dil = "tr"): string {
     "",
   );
   const durakSutunlari = DURAKLAR.map((_, i) => `${m.durak[0]}${i + 1}`);
-  const durakAdedi = (dm: DeneyBasina, d: Durak) => d.deneyler.reduce((a, n) => a + (dm.get(n) ?? 0), 0);
+  /** bir satırın durak sütunları ve kalın toplamı */
+  const durakHucreleri = (dm: DeneyBasina, ondalik = 0) => {
+    const n = DURAKLAR.map((d) => d.deneyler.reduce((a, no) => a + (dm.get(no) ?? 0), 0));
+    return [...n.map((x) => bos(x, sayi(x, ondalik))), `**${sayi(n.reduce((a, x) => a + x, 0), ondalik)}**`];
+  };
   const liste = (baslik: string, parcalar: Map<string, DeneyBasina>, ad: (part: string) => string) => {
     out.push(`#### ${baslik}`, "", satir(m.parca, m.aciklama, ...durakSutunlari, m.toplam), cizgi(DURAKLAR.length + 3));
-    for (const [part, dm] of [...parcalar].sort((a, b) => natural(a[0], b[0]))) {
-      const n = DURAKLAR.map((d) => durakAdedi(dm, d));
-      out.push(satir(part, dil === "en" ? (PARCA_EN[part] ?? ad(part)) : ad(part), ...n.map((x) => bos(x, sayi(x))), `**${sayi(n.reduce((a, x) => a + x, 0))}**`));
-    }
+    for (const [part, dm] of [...parcalar].sort((a, b) => natural(a[0], b[0]))) out.push(satir(part, parcaBasligi(part, ad(part), dil), ...durakHucreleri(dm)));
     out.push("");
   };
   liste(dil === "tr" ? "Entegreler" : "Chips", v.cipler, (p) => chip(p).title);
@@ -203,11 +186,9 @@ export function haritaBolumu(v: HaritaVerisi, dil: Dil = "tr"): string {
 
   // ---- tel: renk renk kesim boyu
   out.push(`#### ${dil === "tr" ? "Tel (renk renk, kesim boyu, metre)" : "Wire (cut length per color, meters)"}`, "", satir(m.renk, dil === "tr" ? "Sinyal" : "Signal", ...durakSutunlari, m.toplam), cizgi(DURAKLAR.length + 3));
-  for (const r of CPU_BB_RENKLERI) {
+  for (const r of cpuBbRenkleri(dil)) {
     const dm = v.teller.get(r.renk);
-    if (!dm) continue;
-    const n = DURAKLAR.map((d) => durakAdedi(dm, d));
-    out.push(satir(...(dil === "tr" ? [r.ad, r.aciklama] : RENK_EN[r.renk]), ...n.map((x) => bos(x, sayi(x, 1))), `**${sayi(n.reduce((a, x) => a + x, 0), 1)}**`));
+    if (dm) out.push(satir(renkAdi(r.renk, dil), r.aciklama, ...durakHucreleri(dm, 1)));
   }
   out.push("");
   out.push(

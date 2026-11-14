@@ -118,7 +118,7 @@ export function satirGirintisi(metin: string, konum: number): string {
 }
 
 /** Assembly'de sekme durakları: etiket, komut ve işlenenler 8'lik sütunlarda hizalanır (örnek programlar gibi) */
-export const ASM_SEKME = 8;
+const ASM_SEKME = 8;
 
 /** Tab'ın yazdığı boşluk: C'de iki boşluk; assembly'de imleci sıradaki sekme durağına götürecek kadar */
 export function sekmeBoslugu(metin: string, konum: number, dil: Dil): string {

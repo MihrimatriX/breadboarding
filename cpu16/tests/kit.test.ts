@@ -3,12 +3,12 @@
 // rehberin de güncellenmesini ister: npm run cpu16 -- kit
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { mdAyristir } from "../../src/belgeler/md.ts";
 import { Machine } from "../emu/machine.ts";
 import { DENEYLER, dosyaAdi } from "../kit/deneyler.ts";
 import { DURAKLAR, haritaDosyalari } from "../kit/harita.ts";
-import { guideFiles, kitData, OTO_BASLA, OTO_BITTI } from "../kit/rehber.ts";
+import { guideFiles, kitData, OTO_BASLA, OTO_BITTI, type KitData } from "../kit/rehber.ts";
 import { romImage } from "../tools/machine-cli.ts";
 
 const read = (p: string) => {
@@ -20,12 +20,18 @@ const read = (p: string) => {
 };
 
 describe("Faz 10: deney rehberleri", () => {
+  // üç kart (iki CPU'lu) bir kez kurulur: testler veriyi yalnız okur
+  let data: KitData;
+  beforeAll(() => {
+    data = kitData();
+  });
+
   it("depodaki rehberlerin otomatik bölümleri güncel (npm run cpu16 -- kit)", () => {
-    for (const f of guideFiles(read)) expect(read(f.path) === f.content, f.path).toBe(true);
+    for (const f of guideFiles(read, data)) expect(read(f.path) === f.content, f.path).toBe(true);
   });
 
   it("kurulum haritasının alışveriş listeleri güncel, iki dilde (npm run cpu16 -- kit); her deney tek bir durakta", () => {
-    const dosyalar = haritaDosyalari(read, kitData());
+    const dosyalar = haritaDosyalari(read, data);
     expect(dosyalar.map((f) => f.path)).toEqual(["cpu16/kit/harita.md", "cpu16/kit/harita.en.md"]);
     for (const f of dosyalar) expect(read(f.path) === f.content, f.path).toBe(true);
     // durak toplamları bütün makineyi versin: durağı olmayan deneyin parçaları listeden sessizce düşerdi
@@ -46,7 +52,7 @@ describe("Faz 10: deney rehberleri", () => {
   });
 
   it("elle yazılan metindeki her referans şemada var", () => {
-    const { boards } = kitData();
+    const { boards } = data;
     const refs = new Set<string>();
     for (const b of Object.values(boards)) {
       for (const c of b.chips) refs.add(c.ref);

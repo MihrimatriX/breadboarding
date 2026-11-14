@@ -31,7 +31,7 @@ export function metin<T>(m: T | IkiDil, dil: Dil): T | string {
 export interface LayoutPrefs {
   side: boolean;
   bottom: boolean;
-  /** alt panelin (ya da tezgâhta düzenleyicinin) yüksekliği, piksel */
+  /** alt panelin yüksekliği, piksel */
   bottomH: number;
   /** yan panelin seçili sekmesi */
   sideTab?: string;
@@ -79,9 +79,9 @@ export function useLayout(key: string, defaults: LayoutPrefs) {
 }
 
 /** Bölümün kök öğesine yazılan ölçüler: alt panelin yüksekliği ve (elle ayarlandıysa) yan panelin genişliği */
-export function duzenStili(lay: LayoutPrefs, bottomVar = "--bottom-h"): CSSProperties {
+export function duzenStili(lay: LayoutPrefs): CSSProperties {
   return {
-    [bottomVar]: `${lay.bottomH}px`,
+    "--bottom-h": `${lay.bottomH}px`,
     ...(lay.sideW ? { "--side-w": `min(${lay.sideW}px, 60vw)` } : {}),
   } as CSSProperties;
 }

@@ -34,7 +34,7 @@ import { BolumEtiketi, BolumIpucuSatiri, BolumPanel, EtiketGrubu, EtiketMenuSeci
 import { AnlatimPanel } from "./AnlatimPanel";
 import { PinDiyagrami } from "./PinDiyagrami";
 import { bolumMetni } from "../../cpu16/board/bolum-bilgi";
-import { KodAlani } from "../cpu16/KodAlani";
+import { KodAlani, satiraGit } from "../cpu16/KodAlani";
 import { CmosDiagram } from "./CmosDiagram";
 import { InsideDiagram } from "./InsideDiagram";
 import { LEVEL_NAME, hex4, levelOf, sayi } from "./levels";
@@ -750,46 +750,19 @@ function Editor() {
   const info = useKart((x) => x.info);
   const s = useKart.getState();
   const ta = useRef<HTMLTextAreaElement>(null);
-  const gutter = useRef<HTMLPreElement>(null);
   const lang = currentLang({ langMode, source });
-  const lines = useMemo(() => source.split("\n").length, [source]);
-  const bad = useMemo(() => new Set(errors.map((e) => e.line)), [errors]);
-  const gotoLine = (line: number) => {
-    const ta0 = ta.current;
-    if (!ta0 || line < 1) return;
-    const parts = ta0.value.split("\n");
-    const start = parts.slice(0, line - 1).reduce((a, l) => a + l.length + 1, 0);
-    ta0.focus();
-    ta0.setSelectionRange(start, start + (parts[line - 1]?.length ?? 0));
-    const lh = parseFloat(getComputedStyle(ta0).lineHeight) || 18;
-    ta0.scrollTop = Math.max(0, (line - 4) * lh);
-  };
   return (
     <div className="editor">
       <div className="editor-body">
-        <pre ref={gutter} className="gutter" aria-hidden="true">
-          {Array.from({ length: lines }, (_, i) => (
-            <span key={i} className={bad.has(i + 1) ? "bad" : ""}>{i + 1}{"\n"}</span>
-          ))}
-        </pre>
         <KodAlani
           ref={ta}
           value={source}
           dil={lang}
+          satirNo
           hataliSatirlar={errors.map((e) => e.line)}
           onChange={(e) => s.setSource(e.target.value)}
-          onScroll={(e) => {
-            if (gutter.current) gutter.current.scrollTop = e.currentTarget.scrollTop;
-          }}
           onKeyDown={(e) => {
-            if (e.key === "Tab") {
-              e.preventDefault();
-              const el = e.currentTarget;
-              const a = el.selectionStart;
-              const v = el.value;
-              s.setSource(v.slice(0, a) + "  " + v.slice(el.selectionEnd));
-              requestAnimationFrame(() => el.setSelectionRange(a + 2, a + 2));
-            } else if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+            if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
               e.preventDefault();
               s.compileAndLoad(true);
             }
@@ -800,7 +773,7 @@ function Editor() {
           <ul className="errors">
             {errors.map((e, i) => (
               <li key={i}>
-                <button className="link" onClick={() => gotoLine(e.line)} disabled={!e.line}>
+                <button className="link" onClick={() => satiraGit(ta.current, e.line)} disabled={!e.line}>
                   {e.file ? `${e.file}: ` : e.line ? t(`${e.line}. satır: `, `line ${e.line}: `) : ""}
                 </button>{" "}
                 {e.message}
@@ -810,7 +783,7 @@ function Editor() {
         )}
       </div>
       <p className={`editor-status${errors.length ? " err" : ""}`} title={info} role="status">
-        {info || t("Ctrl+Enter: yükle ve çalıştır · Tab: iki boşluk", "Ctrl+Enter: load and run · Tab: two spaces")}
+        {info || t("Ctrl+Enter: yükle ve çalıştır · Tab: girinti", "Ctrl+Enter: load and run · Tab: indent")}
       </p>
     </div>
   );

@@ -10,7 +10,7 @@ konsol API'si: [cpu16/docs/3d-gorunum.md](../cpu16/docs/3d-gorunum.md).
 |---|---|---|---|
 | Açılış sayfası | kök, `#giris` | `giris/Giris.tsx` | `giris/`: `icerik.ts` (adres kararı `girisMi`, iki dilli metinler); bölüm kodu inmez |
 | 6502 die | `#6502` | `App.tsx` | `chip/`, `sim/` (anahtar seviyesi motor, worker), `render/` |
-| CPU16 tezgâhı | `#cpu16` | `cpu16/Cpu16Bench.tsx` | `cpu16/`: `MachineBench.tsx` (IDE + BIOS + VGA: kod solda boydan boya, bilgisayar sağda, üstte ekran altta aletler; telefonda ekran, düzenleyici, aletler), `FlatBench.tsx` (düz bellek); editör `KodAlani.tsx` (saydam textarea + renkli `<pre>`, `satirNo` ile satır numaraları, Tab ve Enter girintisi, parçalar `renklendir.ts`, testi `arayuz.test.ts`); kendi dosyaların ve derleme çıktısı `dosyalar.ts` (tarayıcıda saklama, ad kuralı, HEX ve liste) |
+| CPU16 tezgâhı | `#cpu16` | `cpu16/Cpu16Bench.tsx` | `cpu16/`: `MachineBench.tsx` (IDE + BIOS + VGA: kod solda boydan boya, bilgisayar sağda, üstte ekran altta aletler; telefonda ekran, düzenleyici, aletler), `FlatBench.tsx` (düz bellek); editör `KodAlani.tsx` (saydam textarea + renkli `<pre>`, `satirNo` ile satır numaraları, Tab ve Enter girintisi, parçalar `renklendir.ts`, testi `arayuz.test.ts`); kendi dosyaların `dosyalar.ts` (tarayıcıda saklama, ad kuralı, indirme) |
 | CPU16 kartı 3D | `#kart` | `board3d/BoardView.tsx` | `board3d/` |
 | 8 bit hesap 3D | `#hesap` | `board3d/BoardView.tsx` (hesap modu) | `board3d/hesap.ts`, `HesapPanel.tsx` |
 | Mimari | `#mimari` | `mimari/MimariView.tsx` | `mimari/` |

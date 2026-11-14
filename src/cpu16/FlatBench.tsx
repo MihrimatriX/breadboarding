@@ -285,7 +285,7 @@ export function FlatBench({ switcher }: { switcher: ReactNode }) {
 
       <div className="workspace">
         <section className="bench-main">
-          <div className="bench-src panel fill">
+          <div className="bench-src panel">
             <div className="panel-head">
               <h2>{t("Kaynak", "Source")}</h2>
               <select id="cpu16-prog" value={prog} onChange={(e) => pick(e.target.value)} aria-label={t("Örnek program", "Example program")}>

@@ -24,7 +24,7 @@ Derleyicinin kendisi (desteklenen C, ABI, bağlayıcı): [cc16.md](cc16.md). BIO
 **Uygulamada:** CPU16 tezgâhı → Anakart + BIOS → örnek listesinden bir C programı seç →
 **Derle ve RAM'e yükle** (Ctrl+Enter). Uygulama gerçek karttaki akışı izler: makineyi resetler, BIOS
 açılır, program UART önyükleyicisiyle Intel HEX olarak yüklenir ve `G 4000` ile başlar. Kaynak
-düzenlenebilir; değişiklikler tarayıcıda saklanır, "örneğe dön" aslına döndürür. Klavye isteyen
+düzenlenebilir; değişiklikler tarayıcıda saklanır, Dosya menüsündeki "Örneğin aslına dön" geri alır. Klavye isteyen
 programlarda (hesap, hayat, yılan) önce ekrana tıkla: tuşlar PS/2 klavyeden gider. UART terminaline
 tıklayıp yazmak da olur: BIOS ikisini de okur.
 

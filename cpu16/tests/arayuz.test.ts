@@ -14,11 +14,11 @@ import { pinKonumu } from "../../src/board3d/PinDiyagrami.tsx";
 import { asamaDilimleri, secimOku } from "../../src/board3d/kurulum.ts";
 import { bbPencere } from "../../src/board3d/bbKurulum.ts";
 import {
-  KENDI, UZANTILAR, bosAd, derleyiciDosyalari, dosyaAdiDuzelt, dosyaDili, dosyaListesi, dosyaOku, dosyaSil, dosyaYaz, kendiAdi, kendiMi, listeMetni, uzantiDegistir,
+  KENDI, UZANTILAR, bosAd, derleyiciDosyalari, dosyaAdiDuzelt, dosyaDili, dosyaListesi, dosyaOku, dosyaSil, dosyaYaz, kendiAdi, kendiMi, uzantiDegistir,
   type Depo,
 } from "../../src/cpu16/dosyalar.ts";
-import { ASM_SEKME, renklendir, satirGirintisi, satirKonumu, sekmeBoslugu, type Parca } from "../../src/cpu16/renklendir.ts";
-import { assemble } from "../asm/assembler.ts";
+import { renklendir, satirGirintisi, satirKonumu, sekmeBoslugu, type Parca } from "../../src/cpu16/renklendir.ts";
+import { assemble, listeMetni } from "../asm/assembler.ts";
 import { bolumKatalogu, bolumleri } from "../board/bolum-bilgi.ts";
 import { boardLayout } from "../board/layout.ts";
 import { buildFullMachineBoard } from "../board/machine-board.ts";
@@ -332,7 +332,6 @@ describe("arayüz: Web IDE'de kendi dosyaların (src/cpu16/dosyalar.ts)", () => 
     expect(satirGirintisi("\tLI r0, 1", 9)).toBe("\t");
 
     expect(sekmeBoslugu(c, c.length, "c")).toBe("  ");
-    expect(ASM_SEKME).toBe(8);
     // satır başında tam bir durak; etiketten sonra komut sütununa; komuttan sonra işlenen sütununa
     expect(sekmeBoslugu("", 0, "asm")).toBe(" ".repeat(8));
     expect(sekmeBoslugu("main:", 5, "asm")).toBe("   ");
