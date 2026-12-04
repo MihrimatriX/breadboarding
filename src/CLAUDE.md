@@ -10,7 +10,7 @@ konsol API'si: [cpu16/docs/3d-gorunum.md](../cpu16/docs/3d-gorunum.md).
 |---|---|---|---|
 | Açılış sayfası | kök, `#giris` | `giris/Giris.tsx` | `giris/`: `icerik.ts` (adres kararı `girisMi`, iki dilli metinler); bölüm kodu inmez |
 | 6502 die | `#6502` | `App.tsx` | `chip/`, `sim/` (anahtar seviyesi motor, worker), `render/` |
-| CPU16 tezgâhı | `#cpu16` | `cpu16/Cpu16Bench.tsx` | `cpu16/`: `MachineBench.tsx` (IDE + BIOS + VGA), `FlatBench.tsx` (düz bellek); editör `KodAlani.tsx` (saydam textarea + renkli `<pre>`, parçalar `renklendir.ts`, testi `arayuz.test.ts`) |
+| CPU16 tezgâhı | `#cpu16` | `cpu16/Cpu16Bench.tsx` | `cpu16/`: `MachineBench.tsx` (IDE + BIOS + VGA), `FlatBench.tsx` (düz bellek); editör `KodAlani.tsx` (saydam textarea + renkli `<pre>` + satır numaraları, parçalar `renklendir.ts`, testi `arayuz.test.ts`); canlı mod `canli.ts` (tezgâh ve 3D kart, testi `canli.test.ts`) |
 | CPU16 kartı 3D | `#kart` | `board3d/BoardView.tsx` | `board3d/` |
 | 8 bit hesap 3D | `#hesap` | `board3d/BoardView.tsx` (hesap modu) | `board3d/hesap.ts`, `HesapPanel.tsx` |
 | Mimari | `#mimari` | `mimari/MimariView.tsx` | `mimari/` |

@@ -35,6 +35,7 @@ import { AnlatimPanel } from "./AnlatimPanel";
 import { PinDiyagrami } from "./PinDiyagrami";
 import { bolumMetni } from "../../cpu16/board/bolum-bilgi";
 import { KodAlani } from "../cpu16/KodAlani";
+import { CANLI_BEKLEME_MS, canliDerlenmeli } from "../cpu16/canli";
 import { CmosDiagram } from "./CmosDiagram";
 import { InsideDiagram } from "./InsideDiagram";
 import { LEVEL_NAME, hex4, levelOf, sayi } from "./levels";
@@ -708,6 +709,16 @@ function TelPanel() {
 
 const LANG_MODES: LangMode[] = ["otomatik", "asm", "c"];
 
+/** Son yüklenen dil + kaynak (canlı mod aynı programı yeniden yüklemesin); ilk açılışta yüklenen örnek */
+let sonYuklenen: string | null = null;
+const yuklemeAnahtari = (langMode: LangMode, source: string) => `${langMode}\0${source}`;
+/** Derle, EEPROM'a yaz ve çalıştır; canlı modun da kaydı tutulur */
+function yukleVeCalistir() {
+  const s = useKart.getState();
+  sonYuklenen = yuklemeAnahtari(s.langMode, s.source);
+  return s.compileAndLoad(true);
+}
+
 /** Düzenleyicinin denetimleri (örnek, dil, Derle, Yükle): alt panelin sekme satırında, sağda */
 function EditorBar() {
   const t = useT();
@@ -716,6 +727,7 @@ function EditorBar() {
   const source = useKart((x) => x.source);
   const langMode = useKart((x) => x.langMode);
   const ready = useKart((x) => x.ready);
+  const canli = useKart((x) => x.canli);
   const s = useKart.getState();
   const lang = currentLang({ langMode, source });
   const detected = useMemo(() => detectLanguage(source), [source]);
@@ -733,8 +745,18 @@ function EditorBar() {
           </button>
         ))}
       </span>
-      <button onClick={() => s.check()} title={lang === "c" ? t("cc16 (rom hedefi) ile derle", "Compile with cc16 (rom target)") : t("as16 ile derle", "Assemble with as16")}>{t("Derle", "Compile")}</button>
-      <button className="primary" onClick={() => s.compileAndLoad(true)} disabled={!ready} title={t("Derle, EEPROM bank 0'a yaz, RESET ve çalıştır", "Compile, write to EEPROM bank 0, RESET and run")}>
+      {/* canlı modda derleme kendiliğinden: ayrı Derle düğmesi yer kaplamasın */}
+      {!canli && <button onClick={() => s.check()} title={lang === "c" ? t("cc16 (rom hedefi) ile derle", "Compile with cc16 (rom target)") : t("as16 ile derle", "Assemble with as16")}>{t("Derle", "Compile")}</button>}
+      <button
+        className={`canli-dugme${canli ? " on" : ""}`}
+        aria-pressed={canli}
+        onClick={() => s.setCanli(!canli)}
+        title={t("Canlı mod: yazmayı bırakınca derler; hata yoksa EEPROM'a yazıp çalıştırır", "Live mode: compiles when you stop typing; if there are no errors, writes to the EEPROM and runs")}
+      >
+        <span className="canli-isik" aria-hidden="true" />
+        {t("Canlı", "Live")}
+      </button>
+      <button className="primary" onClick={() => yukleVeCalistir()} disabled={!ready} title={t("Derle, EEPROM bank 0'a yaz, RESET ve çalıştır", "Compile, write to EEPROM bank 0, RESET and run")}>
         {t("Yükle ve çalıştır", "Load and run")}
       </button>
     </div>
@@ -748,12 +770,19 @@ function Editor() {
   const langMode = useKart((x) => x.langMode);
   const errors = useKart((x) => x.errors);
   const info = useKart((x) => x.info);
+  const canli = useKart((x) => x.canli);
+  const ready = useKart((x) => x.ready);
   const s = useKart.getState();
+  // canlı mod: yazma durunca derle; hatasızsa yükle (hatalar satırlarında görünür)
+  const anahtar = yuklemeAnahtari(langMode, source);
+  sonYuklenen ??= anahtar;
+  useEffect(() => {
+    if (!ready || !canliDerlenmeli(canli, false, anahtar, sonYuklenen)) return;
+    const id = setTimeout(() => yukleVeCalistir(), CANLI_BEKLEME_MS);
+    return () => clearTimeout(id);
+  }, [anahtar, canli, ready]);
   const ta = useRef<HTMLTextAreaElement>(null);
-  const gutter = useRef<HTMLPreElement>(null);
   const lang = currentLang({ langMode, source });
-  const lines = useMemo(() => source.split("\n").length, [source]);
-  const bad = useMemo(() => new Set(errors.map((e) => e.line)), [errors]);
   const gotoLine = (line: number) => {
     const ta0 = ta.current;
     if (!ta0 || line < 1) return;
@@ -767,20 +796,12 @@ function Editor() {
   return (
     <div className="editor">
       <div className="editor-body">
-        <pre ref={gutter} className="gutter" aria-hidden="true">
-          {Array.from({ length: lines }, (_, i) => (
-            <span key={i} className={bad.has(i + 1) ? "bad" : ""}>{i + 1}{"\n"}</span>
-          ))}
-        </pre>
         <KodAlani
           ref={ta}
           value={source}
           dil={lang}
           hataliSatirlar={errors.map((e) => e.line)}
           onChange={(e) => s.setSource(e.target.value)}
-          onScroll={(e) => {
-            if (gutter.current) gutter.current.scrollTop = e.currentTarget.scrollTop;
-          }}
           onKeyDown={(e) => {
             if (e.key === "Tab") {
               e.preventDefault();
@@ -791,7 +812,7 @@ function Editor() {
               requestAnimationFrame(() => el.setSelectionRange(a + 2, a + 2));
             } else if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
               e.preventDefault();
-              s.compileAndLoad(true);
+              yukleVeCalistir();
             }
           }}
           aria-label={`${t("Program kaynağı", "Program source")} (${lang === "c" ? "C" : "assembly"})`}
@@ -810,7 +831,10 @@ function Editor() {
         )}
       </div>
       <p className={`editor-status${errors.length ? " err" : ""}`} title={info} role="status">
-        {info || t("Ctrl+Enter: yükle ve çalıştır · Tab: iki boşluk", "Ctrl+Enter: load and run · Tab: two spaces")}
+        {info ||
+          (canli
+            ? t("Canlı: yazmayı bırakınca derlenir ve çalışır · Tab: iki boşluk", "Live: compiles and runs when you stop typing · Tab: two spaces")
+            : t("Ctrl+Enter: yükle ve çalıştır · Tab: iki boşluk", "Ctrl+Enter: load and run · Tab: two spaces"))}
       </p>
     </div>
   );
@@ -1277,7 +1301,7 @@ function installKartApi() {
     /** kaynağı (verilmezse düzenleyicidekini) derle, EEPROM bank 0'a yaz, RESET ve çalıştır */
     yukle: (kaynak?: string, dil?: "asm" | "c") => {
       if (kaynak !== undefined) useKart.setState({ source: kaynak, example: "", langMode: dil ?? "otomatik" });
-      const ok = st().compileAndLoad(true);
+      const ok = yukleVeCalistir();
       return { ok, bilgi: st().info, hatalar: st().errors.map((e) => `${e.line}: ${e.message}`) };
     },
     teller: (mod: WireMode) => st().setWires(mod),

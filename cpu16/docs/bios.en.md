@@ -221,7 +221,10 @@ the banks back to RAM; the EEPROM contents stay.
 
 - **Web IDE** (`#cpu16`, "Motherboard + BIOS" mode): "Compile and load to RAM" follows the flow of the
   real board: reset → the BIOS boots → `L` → records → `G`. "Write to EEPROM" writes with `F`, and the
-  "Run from EEPROM" button sends `B 1 1` + `G 4000`.
+  "Run from EEPROM" button sends `B 1 1` + `G 4000`. **Live** mode (on by default) compiles when you
+  stop typing and takes a shortcut instead of sending the HEX over UART: reset → BIOS prompt → the
+  program is written straight into RAM, as a debugger would → only `G` goes to the monitor
+  (`src/cpu16/canli.ts`).
 - **Web Serial** ("Send to board (Web Serial)", Chrome / Edge on the desktop, https or localhost): the
   browser opens the board's CH340 serial port at 115200 8N1 and sends exactly the sequence above:
   `"\r"`, `"L\r"`, each record + `"\r\n"`, and finally `"G\r"`; then it closes the port. The board's

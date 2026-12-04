@@ -36,8 +36,8 @@ export const ILK_ADIMLAR: Record<Mode, IkiDil[]> = {
       en: "Pick an example program in the editor below, in assembly or C.",
     },
     {
-      tr: "Derle ve RAM'e yükle (`Ctrl+Enter`) programı derler, RAM'e yükler ve çalıştırır.",
-      en: "Compile and load into RAM (`Ctrl+Enter`) compiles the program, loads it into RAM and runs it.",
+      tr: "Canlı açıkken yazmayı bırakınca program derlenir, RAM'e yazılır ve çalışır. Derle ve RAM'e yükle (`Ctrl+Enter`) onu gerçek karttaki gibi UART'tan yükler.",
+      en: "With Live on, the program compiles, goes into RAM and runs when you stop typing. Compile and load into RAM (`Ctrl+Enter`) loads it over UART as on the real board.",
     },
     {
       tr: "VGA ekranına tıkla: klavyen PS/2 olarak karta gider (ABD düzeni). Terminale tıklarsan tuşlar UART'tan monitöre gider.",
@@ -62,8 +62,8 @@ export const ILK_ADIMLAR: Record<Mode, IkiDil[]> = {
       en: "`E` turns on the labels: first the regions, then the details. Click a label to see that region's job and chips in the Inspect panel.",
     },
     {
-      tr: "Kodu soldaki Program panelinde yaz; Yükle ve çalıştır onu EEPROM'a yazıp baştan başlatır. `Boşluk` bilgisayarı çalıştırır ya da duraklatır. En soldaki simgeler panelleri değiştirir; açık panelin simgesine yeniden basınca kart bütün ekranı alır.",
-      en: "Write code in the Program panel on the left; Load and run writes it to the EEPROM and restarts. `Space` runs or pauses the computer. The icons on the far left switch panels; press the open panel's icon again to give the board the whole screen.",
+      tr: "Kodu soldaki Program panelinde yaz; Canlı açıkken yazmayı bırakınca, kapalıyken Yükle ve çalıştır ile EEPROM'a yazılıp baştan başlar. `Boşluk` bilgisayarı çalıştırır ya da duraklatır. En soldaki simgeler panelleri değiştirir; açık panelin simgesine yeniden basınca kart bütün ekranı alır.",
+      en: "Write code in the Program panel on the left; with Live on it goes to the EEPROM and restarts when you stop typing; with Live off, use Load and run. `Space` runs or pauses the computer. The icons on the far left switch panels; press the open panel's icon again to give the board the whole screen.",
     },
   ],
   hesap: [
