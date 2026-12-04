@@ -219,7 +219,9 @@ tutmalıdır. Reset bankları yeniden RAM'e döndürür, EEPROM içeriği kalır
 
 - **Web IDE** (`#cpu16`, "Anakart + BIOS" kipi): "Derle ve RAM'e yükle" gerçek karttaki akışı
   izler: reset → BIOS açılır → `L` → kayıtlar → `G`. "EEPROM'a yaz" `F` ile yazar ve
-  "EEPROM'dan çalıştır" düğmesi `B 1 1` + `G 4000` gönderir.
+  "EEPROM'dan çalıştır" düğmesi `B 1 1` + `G 4000` gönderir. **Canlı** mod (varsayılan açık) yazma
+  durunca derler ve HEX'i UART'tan göndermek yerine kısa yol kullanır: reset → BIOS istemi → program
+  bir hata ayıklayıcı gibi doğrudan RAM'e yazılır → monitöre yalnız `G` gider (`src/cpu16/canli.ts`).
 - **Web Serial** ("Karta gönder (Web Serial)", Chrome / Edge masaüstü, https ya da localhost):
   tarayıcı kartın CH340 seri portunu 115200 8N1 açar ve tam olarak yukarıdaki diziyi gönderir:
   `"\r"`, `"L\r"`, her kayıt + `"\r\n"`, en sonda `"G\r"`; port sonra kapatılır. Kartın

@@ -164,6 +164,9 @@ Soldaki **Program** paneli (aktivite çubuğunun en üstteki simgesi):
 - **Yükle ve çalıştır** (Ctrl+Enter): derler, imajı bellek kartının EEPROM'una (28C256, bank 0, CPU adresi
   0x0000–0x3FFF) programlayıcıyla yazılmış gibi yazar, RESET verir ve çalıştırır. Kart yeniden
   kurulmaz: VRAM ve RAM'in içeriği, gerçek kartta olduğu gibi, RESET'ten sonra da kalır.
+- **Canlı** (varsayılan açık, seçim tarayıcıda saklanır): yazmayı bıraktıktan ≈ 0,6 s sonra derler;
+  hata varsa satırında gösterir, yoksa "Yükle ve çalıştır" gibi yükler. Açıkken ayrı "Derle" düğmesi
+  gizlenir. Mantık `src/cpu16/canli.ts`'te, testi `cpu16/tests/canli.test.ts`.
 
 C, cc16'nın **rom** hedefiyle derlenir. Program 0x0000'dan başlar, BIOS yoktur. Değişkenler
 0x4000'dan itibaren RAM'dedir, yığın 0xFF00'ın altındadır. `printf`, `puts` ve `putchar`

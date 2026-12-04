@@ -166,6 +166,9 @@ The **Program** panel on the left (the top icon of the activity bar):
 - **Load and run** (Ctrl+Enter): compiles, writes the image to the memory board's EEPROM (28C256, bank 0,
   CPU address 0x0000–0x3FFF) as if a programmer had written it, asserts RESET and runs. The board is not
   rebuilt: as on the real board, the contents of VRAM and RAM survive RESET.
+- **Live** (on by default, the choice is kept in the browser): compiles ≈ 0.6 s after you stop typing;
+  errors are marked on their lines, otherwise it loads like "Load and run". While it is on, the separate
+  "Compile" button is hidden. The logic is in `src/cpu16/canli.ts`, tested by `cpu16/tests/canli.test.ts`.
 
 C is compiled with cc16's **rom** target. The program starts at 0x0000 and there is no BIOS. Variables
 are in RAM from 0x4000 up, and the stack is below 0xFF00. `printf`, `puts` and `putchar` write characters
