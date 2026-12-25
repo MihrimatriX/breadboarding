@@ -13,6 +13,7 @@ import { useAyar } from "../ui/ayarlar";
 import { cizimIste } from "../render/cizimDongusu";
 import { ceviri, type Dil, type IkiDil } from "../ui/ceviri";
 import { aktifGorunum, aktifKart, cpuBbHazir, cpuBbYukle, gorunumDegisince, gorunumHazir, gorunumSec, kartDegisince, kartModeli, kartParcasi, kartUclari, kartYerlesimi, type Gorunum, type KartTuru, type Parca } from "./aktif";
+import { canliOku, canliYaz } from "../cpu16/canli";
 import { compileProgram, detectLanguage, type Lang, type ProgramError } from "./program";
 import type { FromWorker, MemWindow, ToWorker } from "./protocol";
 import { ekranBilgisi, type ScreenFrame } from "./screen";
@@ -146,6 +147,8 @@ interface KartState {
   example: string;
   source: string;
   langMode: LangMode;
+  /** canlı mod: yazma durunca derle, hatasızsa EEPROM'a yaz ve çalıştır (src/cpu16/canli.ts) */
+  canli: boolean;
   errors: ProgramError[];
   info: string;
   /** EEPROM'daki programın adı */
@@ -168,6 +171,7 @@ interface KartState {
   /** bilgisayarın breadboard verisini yükle (görünüm seçiliyse ya da seçilince) */
   bbVerisiniYukle(): Promise<void>;
   setSource(src: string): void;
+  setCanli(on: boolean): void;
   setLangMode(m: LangMode): void;
   loadExample(name: string): void;
   /** yalnızca derle (hataları göster) */
@@ -185,7 +189,7 @@ interface KartState {
  * gelir). Sahne bunlardan birini okumaya başlarsa buradan çıkar (cizim-dongusu.test.ts denetler).
  */
 export const KART_SAHNE_DISI: ReadonlySet<string> = new Set<keyof KartState>([
-  "state", "cycles", "rate", "uart", "hz", "error", "screenText", "screenInfo", "beamFrames", "example", "source", "langMode", "errors", "info", "loaded",
+  "state", "cycles", "rate", "uart", "hz", "error", "screenText", "screenInfo", "beamFrames", "example", "source", "langMode", "canli", "errors", "info", "loaded",
 ]);
 
 let worker: Worker | null = null;
@@ -229,6 +233,7 @@ export const useKart = create<KartState>((set, get) => ({
   example: firstExample?.name ?? "",
   source: firstExample?.source ?? "",
   langMode: "otomatik",
+  canli: canliOku("kart"),
   errors: [],
   info: "",
   loaded: "",
@@ -303,7 +308,21 @@ export const useKart = create<KartState>((set, get) => ({
   setSource(src) {
     set({ source: src });
   },
+  setCanli(on) {
+    canliYaz("kart", on);
+    set({ canli: on });
+  },
   setLangMode(m) {
+    // değiştirilmemiş bir örnek öbür dildeyse o dilin ilk örneği açılır (canlı mod assembly'yi C diye derlemesin)
+    const s = get();
+    const ornek = EXAMPLES.find((e) => e.name === s.example);
+    if (m !== "otomatik" && ornek?.source === s.source && detectLanguage(s.source) !== m) {
+      const ilk = EXAMPLES.find((e) => detectLanguage(e.source) === m);
+      if (ilk) {
+        set({ example: ilk.name, source: ilk.source, langMode: m, errors: [], info: "" });
+        return;
+      }
+    }
     set({ langMode: m });
   },
   loadExample(name) {

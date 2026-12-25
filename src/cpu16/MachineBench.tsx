@@ -27,6 +27,7 @@ import {
   type Depo, type Uzanti,
 } from "./dosyalar";
 import { KodAlani, satiraGit } from "./KodAlani";
+import { CANLI_BEKLEME_MS, canliDerlenmeli, canliOku, canliYaz, hizliYukle, type Imaj } from "./canli";
 import { VgaRenderer } from "./vga";
 import { TerminalText, WebSerialLink, webSerial } from "./serial";
 
@@ -164,8 +165,8 @@ type Status = { kind: "idle" | "run" | "halt" | "bad"; text: string };
 /** Derleyici hatası: sütun yalnız cc16'dan gelir; ileti cpu16/asm ve cpu16/cc'den Türkçe. `file`: hata
  * düzenleyicideki dosyada değil, onun #include ettiği başka bir dosyadaysa o dosyanın adı */
 type Hata = { line: number; col?: number; message: string; file?: string };
-/** Son başarılı derlemenin çıktısı: indirilebilir HEX ve liste; kaynak değişince atılır */
-type Derleme = { hex: string; liste: string; entry: number; size: number; ozet: IkiDil };
+/** Son başarılı derlemenin çıktısı: indirilebilir HEX ve liste, canlı modun RAM'e yazdığı imaj; kaynak değişince atılır */
+type Derleme = { hex: string; liste: string; entry: number; size: number; ozet: IkiDil; imaj: Imaj };
 const yasadisi = (a: number): IkiDil => ({ tr: `yasadışı komut @ ${hex4(a)}`, en: `illegal instruction @ ${hex4(a)}` });
 
 export function MachineBench({ switcher }: { switcher: ReactNode }) {
@@ -213,6 +214,12 @@ export function MachineBench({ switcher }: { switcher: ReactNode }) {
   const [termLine, setTermLine] = useState("");
   const [mhz, setMhz] = useState(0);
   const [, setTick] = useState(0);
+  /** Canlı mod: yazma durunca derle, hatasızsa RAM'e yaz ve çalıştır (src/cpu16/canli.ts) */
+  const [canli, setCanli] = useState(() => canliOku("cpu16"));
+  /** son canlı derlenen dil + kaynak; ilk açılıştaki örnek BIOS ekranını bozmasın diye baştan dolu */
+  const sonDerlenen = useRef<string | null>(null);
+  /** son değişiklik tarayıcıya kaydedilemedi: canlı modun iletileri bu uyarıyı örtmesin */
+  const kayitHatasi = useRef(false);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const termRef = useRef<HTMLPreElement | null>(null);
@@ -351,7 +358,7 @@ export function MachineBench({ switcher }: { switcher: ReactNode }) {
     setErrors([]);
     const { hex, entry, size } = programHex(res);
     const d: Derleme = {
-      hex, entry, size, liste: listeMetni(res.listing),
+      hex, entry, size, liste: listeMetni(res.listing), imaj: { image: res.image, ranges: res.ranges },
       ozet: { tr: `${size} bayt (0x${hex4(size)}), giriş 0x${hex4(entry)}, ${boyut.tr}`, en: `${size} bytes (0x${hex4(size)}), entry 0x${hex4(entry)}, ${boyut.en}` },
     };
     setDerleme(d);
@@ -368,6 +375,7 @@ export function MachineBench({ switcher }: { switcher: ReactNode }) {
   /** Gerçek kartla aynı akış: reset → BIOS açılır → monitörde L/F → HEX kayıtları → (G). */
   const upload = async (mode: "ram" | "flash") => {
     if (busy) return;
+    sonDerlenen.current = `${lang}\0${src}`;
     const res = compile();
     if (!res) return;
     const { hex, entry, size } = res;
@@ -421,6 +429,49 @@ export function MachineBench({ switcher }: { switcher: ReactNode }) {
         en: `The EEPROM is 32 KB (bank 0 holds the BIOS, bank 1 holds programs): a program that runs from EEPROM must sit at 0x4000–0x7FFF.`,
       });
     }
+  };
+
+  /** Canlı yükleme: HEX'i UART'tan göndermek yerine BIOS istemi gelince programı doğrudan RAM'e yazar. */
+  const liveLoad = () => {
+    sonDerlenen.current = `${lang}\0${src}`;
+    const res = compile();
+    if (!res) return;
+    const { entry } = res;
+    resetMachine();
+    term.push(10);
+    setFlashRun(null);
+    const r = hizliYukle(m, res.imaj, entry, () => tail.current === "> ");
+    if (!r.ok) {
+      setInfo(
+        r.neden === "aralik"
+          ? { ton: "hata", tr: "Canlı mod programı RAM'e (0x4000–0xBFFF) yazar; bu program o aralığın dışında.", en: "Live mode writes the program into RAM (0x4000–0xBFFF); this program lies outside that range." }
+          : { ton: "hata", tr: "Canlı yükleme: BIOS istemi gelmedi.", en: "Live load: the BIOS prompt did not appear." },
+      );
+      return;
+    }
+    start();
+    setInfo({
+      ton: "ok",
+      tr: `Canlı: ${r.size} bayt RAM'e yazıldı, G ${hex4(entry)} ile çalıştırıldı. Gerçek karttaki gibi UART'tan yüklemek için Ctrl+Enter.`,
+      en: `Live: wrote ${r.size} bytes into RAM and started with G ${hex4(entry)}. To load over UART as on the real board, press Ctrl+Enter.`,
+    });
+  };
+  const liveRef = useRef(liveLoad);
+  liveRef.current = () => {
+    liveLoad();
+    if (kayitHatasi.current) setInfo(DEPO_DOLU);
+  };
+  const anahtar = `${lang}\0${src}`;
+  const baslik = kaynakAdi(prog).endsWith(".h");
+  sonDerlenen.current ??= anahtar;
+  useEffect(() => {
+    if (!canliDerlenmeli(canli, !!busy, anahtar, sonDerlenen.current, baslik)) return;
+    const id = setTimeout(() => liveRef.current(), CANLI_BEKLEME_MS);
+    return () => clearTimeout(id);
+  }, [anahtar, canli, busy, baslik]);
+  const toggleCanli = () => {
+    canliYaz("cpu16", !canli);
+    setCanli(!canli);
   };
 
   const runFromFlash = () => {
@@ -510,6 +561,7 @@ export function MachineBench({ switcher }: { switcher: ReactNode }) {
 
   const pick = (name: string) => {
     const text = kayitliKaynak(name);
+    kayitHatasi.current = false;
     setProg(name);
     setSrc(text);
     try {
@@ -527,7 +579,10 @@ export function MachineBench({ switcher }: { switcher: ReactNode }) {
   const edit = (text: string) => {
     setSrc(text);
     setDerleme(null);
-    if (!kaynakKaydet(prog, text)) setInfo(DEPO_DOLU);
+    kayitHatasi.current = !kaynakKaydet(prog, text);
+    if (kayitHatasi.current) setInfo(DEPO_DOLU);
+    // başlık değişti: onu #include eden kaynağa dönünce, kendi metni aynı kalsa da canlı mod yeniden derlesin
+    if (baslik) sonDerlenen.current = "";
     // örneğin üstüne başka dilde kod yapıştırılırsa dil içerikten anlaşılır; kendi dosyasında uzantı belirler
     if (!kendiMi(prog)) setLang((l) => dilBul(text) ?? l);
   };
@@ -790,7 +845,23 @@ export function MachineBench({ switcher }: { switcher: ReactNode }) {
               <button onClick={build} disabled={!!busy} aria-label={t("Derle", "Build")} title={t("Yalnız derler, makineye dokunmaz: hatalar ya da boyut; HEX ve liste indirilebilir olur (Ctrl+B)", "Builds only, without touching the machine: errors or size; the HEX and listing become downloadable (Ctrl+B)")}>
                 <Simge ad="derle" /><span className="dar-gizle">{t("Derle", "Build")}</span>
               </button>
-              <button className="primary" onClick={() => void upload("ram")} disabled={!!busy} title="Ctrl+Enter"><Simge ad="yukle" />{t("Derle ve RAM'e yükle", "Compile and load into RAM")}</button>
+              <button
+                className={`canli-dugme${canli ? " on" : ""}`}
+                aria-pressed={canli}
+                onClick={toggleCanli}
+                title={t(
+                  "Canlı mod: yazmayı bırakınca derler; hata yoksa programı RAM'e yazıp çalıştırır",
+                  "Live mode: compiles when you stop typing; if there are no errors, writes the program into RAM and runs it",
+                )}
+              >
+                <span className="canli-isik" aria-hidden="true" />
+                {t("Canlı", "Live")}
+              </button>
+              <button className="primary" onClick={() => void upload("ram")} disabled={!!busy} aria-label={t("Derle ve RAM'e yükle", "Compile and load into RAM")} title={t("Derle ve RAM'e yükle (Ctrl+Enter)", "Compile and load into RAM (Ctrl+Enter)")}>
+                <Simge ad="yukle" />
+                <span className="dar-gizle">{t("Derle ve RAM'e yükle", "Compile and load into RAM")}</span>
+                <span className="dar-goster">{t("RAM'e yükle", "Load into RAM")}</span>
+              </button>
             </div>
             <div className="kod-ilerleme" aria-hidden="true" style={{ transform: `scaleX(${ilerleme ?? 0})` }} />
             <KodAlani

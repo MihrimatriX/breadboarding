@@ -1219,9 +1219,11 @@ button.ozet-satir:hover .ozet-cubuk i { background: var(--accent); }
    Düzenleyici kapalıyken (data-kod="kapali") bilgisayar bütün alanı alır: ekran solda, aletler sağda. */
 .bench-m { --side-w: clamp(28rem, 40vw, 46rem); }
 .bench-kod { flex: 1 1 auto; display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--surface-1); container: kod / inline-size; }
-/* dar sütunda başlık tek satırda kalsın: "Derle" yalnız simge */
+/* dar sütunda başlık tek satırda kalsın: "Derle" yalnız simge, "Derle ve RAM'e yükle" kısa adıyla */
+.dar-goster { display: none; }
 @container kod (max-width: 47rem) {
   .bench-kod .dar-gizle { display: none; }
+  .bench-kod .dar-goster { display: inline; }
 }
 .bench-kod > .bench-src { flex: 1 1 auto; min-height: 0; gap: 0; }
 .makine { flex: none; width: var(--side-w); display: flex; flex-direction: column; min-width: 0; min-height: 0; }
@@ -2001,3 +2003,10 @@ html[data-boyut="buyuk"] .app.kart .toolbar .tb-group > button:not([class]) { wi
   *, *::before, *::after { transition: none !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
   .yk-halka { animation: don 2.4s linear infinite !important; }
 }
+
+/* Canlı mod düğmesi (tezgâh ve 3D kartın düzenleyicisi): açıkken yeşil ışık yanar ve düğme hafif
+   yeşil zeminde; kapalıyken ışık sönük. Yeşil "çalışıyor" anlamında (kırmızı yalnız hata ve lojik 1). */
+.canli-dugme { gap: var(--sp-2); }
+.canli-isik { width: 8px; height: 8px; border-radius: 50%; background: var(--border-strong); flex: none; }
+.canli-dugme.on { background: var(--ok-soft); box-shadow: inset 0 0 0 1px var(--ok-line); color: var(--text); }
+.canli-dugme.on .canli-isik { background: var(--ok); box-shadow: 0 0 0 3px var(--ok-soft); }

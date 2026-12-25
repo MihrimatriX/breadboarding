@@ -221,7 +221,10 @@ the banks back to RAM; the EEPROM contents stay.
 
 - **Web IDE** (`#cpu16`, "Motherboard + BIOS" mode): "Compile and load to RAM" follows the flow of the
   real board: reset → the BIOS boots → `L` → records → `G`. "Write to EEPROM" writes with `F`, and the
-  "Run from EEPROM" button sends `B 1 1` + `G 4000`.
+  "Run from EEPROM" button sends `B 1 1` + `G 4000`. **Live** mode (on by default) compiles when you
+  stop typing and takes a shortcut instead of sending the HEX over UART: reset → BIOS prompt → the
+  program is written straight into RAM, as a debugger would → only `G` goes to the monitor
+  (`src/cpu16/canli.ts`).
   *Build* only compiles (it does not touch the machine); *Download HEX* and *Download listing* give you the
   output as files. Your own files live in the *File* menu and are stored in the browser.
 - **Web Serial** ("Send to board (Web Serial)", Chrome / Edge on the desktop, https or localhost): the
