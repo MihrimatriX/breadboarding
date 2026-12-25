@@ -9,11 +9,11 @@
 # Aşamalar: base → deps (npm ci) → dev | build (npm run build) → test | web (nginx + dist/)
 # Ayrıntı: README.md, "Docker ile" bölümü.
 
-ARG NODE_VERSION=22
-ARG NGINX_VERSION=1.27
+ARG NODE_VERSION=26
+ARG NGINX_VERSION=1.30
 
 # ---------------------------------------------------------------------------------------------
-# base: Node 22 (.nvmrc ile aynı); bütün Node aşamaları root yerine "node" (uid 1000) kullanıcısıyla
+# base: Node 26 (etkin LTS); bütün Node aşamaları root yerine "node" (uid 1000) kullanıcısıyla
 FROM node:${NODE_VERSION}-alpine AS base
 ENV NPM_CONFIG_UPDATE_NOTIFIER=false \
     NPM_CONFIG_FUND=false \

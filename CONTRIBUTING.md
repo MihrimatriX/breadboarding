@@ -6,12 +6,12 @@ kurallar ve sık yapılan işlerin (yeni çip, kart, örnek program) adımları.
 
 ## Ortam
 
-**npm ile** (Node 22, `.nvmrc`; `cpu16` ve `hesap8` komutları için en az 22.6):
+**npm ile** (Node 26 önerilir; en az 22.12):
 
 ```bash
 git clone https://github.com/MihrimatriX/breadboarding
 cd breadboarding
-nvm use
+nvm install 26
 npm ci
 npm run dev        # http://localhost:5173
 npm run check      # tip denetimi + testler

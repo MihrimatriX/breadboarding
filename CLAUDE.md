@@ -7,7 +7,7 @@ Yeni bir klasör, komut ya da kural eklenince bu dosyayı da güncelle; kısa ka
 
 ## Depo ne
 
-- **Silikon3D** (`src/`): Vite + React 18 + react-three-fiber + zustand web uygulaması. Altı bölüm:
+- **Silikon3D** (`src/`): Vite + React 19 + react-three-fiber + zustand web uygulaması. Altı bölüm:
   6502 die (`#6502`), CPU16 tezgâhı (`#cpu16`), CPU16 kartı 3D (`#kart`), 8 bit hesap 3D (`#hesap`),
   Mimari (`#mimari`), Belgeler (`#belgeler`: depodaki markdown belgeleri uygulamanın içinde).
 - **CPU16** (`cpu16/`): yaygın 74HC entegrelerinden kurulan kendi 16 bit bilgisayarımız, baştan sona kod

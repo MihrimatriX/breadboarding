@@ -101,13 +101,13 @@ devre. 4 × 256 × 256 = 262 144 durumun hepsi kapı seviyesinde denenmiş ve al
 
 ### npm ile
 
-**Node 22** gerekir (`.nvmrc`). `cpu16` ve `hesap8` komutları Node'un yerleşik TypeScript desteğini
-(`--experimental-strip-types`) kullandığı için sürüm en az 22.6 olmalı.
+**Node 26** (etkin LTS) önerilir; 22.12+ ve 24 de olur. `cpu16` ve `hesap8` komutları Node'un yerleşik TypeScript desteğini
+(`--experimental-strip-types`) kullanır; Vite ve vitest de en az 22.12 ister.
 
 ```bash
 git clone https://github.com/MihrimatriX/breadboarding
 cd breadboarding
-nvm use              # .nvmrc: Node 22 (nvm yoksa Node 22'yi kendin kur)
+nvm install 26       # nvm yoksa Node 26'yı kendin kur
 npm ci               # package-lock.json'daki sürümlerle kurulum
 npm run dev          # http://localhost:5173
 ```
@@ -129,7 +129,7 @@ npm run check                                          # tip denetimi + bütün 
 Bilgisayarında Node kurulu olmasa da olur; Docker ve Docker Compose v2 yeter.
 
 ```bash
-docker compose up -d          # üretim derlemesi nginx'te: http://localhost:8080
+docker compose up -d          # üretim derlemesi nginx'te: http://localhost:3347 (WEB_PORT ile değişir)
 docker compose up dev         # geliştirme sunucusu (Vite + HMR): http://localhost:5173
 docker compose run --rm cli cpu16 -- run cpu16/programs/hello.s
 docker compose run --rm cli hesap8 -- hesapla 255 x 7
@@ -156,7 +156,7 @@ docker compose down           # durdur
 - **`package.json` değişince** bağımlılık birimini yenile:
   `docker compose down -v && docker compose up --build dev`.
 - **Web Serial** (CPU16 tezgâhından gerçek karta yükleme) yalnız güvenli bağlamda çalışır:
-  `localhost` ya da HTTPS. Sunucuyu başka bir makineden `http://ip:8080` diye açarsan simülatör
+  `localhost` ya da HTTPS. Sunucuyu başka bir makineden `http://ip:3347` diye açarsan simülatör
   çalışır, karta gönderme çalışmaz.
 - **TLS denetleyen bir kurum ağındaysan** `npm ci` sertifika hatası verir. Kök sertifikayı gizli
   olarak ver, imaja girmez: `docker build --secret id=npm_ca,src=kok-sertifika.pem .`
@@ -202,7 +202,7 @@ siteleri (Facebook, LinkedIn) önizleme görselini yalnız mutlak adresten alır
 | `npm run hesap8 -- <komut>` | hesap makinesi komut satırı (aşağıda) |
 | `npm run import:6502` | 6502 die verisini visual6502'den indirip `public/chips/mos6502/chip.json`'a çevir |
 | `npm run docker:build` | üretim imajını kur (`docker compose build web`) |
-| `npm run docker:up` / `docker:down` | `web`'i arka planda başlat (http://localhost:8080) / durdur |
+| `npm run docker:up` / `docker:down` | `web`'i arka planda başlat (http://localhost:3347) / durdur |
 | `npm run docker:dev` | geliştirme sunucusu Docker'da |
 | `npm run docker:test` | testleri Docker imajı içinde koş |
 
@@ -239,7 +239,7 @@ Bütün seçenekler: `cpu16/tools/cli.ts` dosyasının başı ve [cpu16/README.m
 
 ```
 breadboarding/
-├── src/                    Silikon3D web uygulaması (React 18 + react-three-fiber + Vite)
+├── src/                    Silikon3D web uygulaması (React 19 + react-three-fiber + Vite)
 │   ├── chip/ sim/ render/  6502 die: çip veri biçimi, anahtar seviyesi motor, 3D katmanlar
 │   ├── ui/ state/          paneller, bölüm geçişi, zustand deposu
 │   ├── cpu16/              CPU16 tezgâhı: Web IDE, anakart + BIOS, Web Serial

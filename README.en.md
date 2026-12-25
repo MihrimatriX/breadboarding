@@ -102,13 +102,13 @@ There is no program, microcontroller, ROM or clock: it is a purely combinational
 
 ### With npm
 
-You need **Node 22** (`.nvmrc`). The `cpu16` and `hesap8` commands use Node's built-in TypeScript
-support (`--experimental-strip-types`), so the version must be at least 22.6.
+**Node 26** (active LTS) is recommended; 22.12+ and 24 also work. The `cpu16` and `hesap8` commands use Node's built-in TypeScript
+support (`--experimental-strip-types`); Vite and vitest also need at least 22.12.
 
 ```bash
 git clone https://github.com/MihrimatriX/breadboarding
 cd breadboarding
-nvm use              # .nvmrc: Node 22 (without nvm, install Node 22 yourself)
+nvm install 26       # without nvm, install Node 26 yourself
 npm ci               # install with the versions in package-lock.json
 npm run dev          # http://localhost:5173
 ```
@@ -130,7 +130,7 @@ npm run check                                          # type check + all tests
 You don't need Node on your machine; Docker and Docker Compose v2 are enough.
 
 ```bash
-docker compose up -d          # production build on nginx: http://localhost:8080
+docker compose up -d          # production build on nginx: http://localhost:3347 (change with WEB_PORT)
 docker compose up dev         # development server (Vite + HMR): http://localhost:5173
 docker compose run --rm cli cpu16 -- run cpu16/programs/hello.s
 docker compose run --rm cli hesap8 -- hesapla 255 x 7
@@ -157,7 +157,7 @@ Fine tuning:
 - When `package.json` changes, refresh the dependency volume:
   `docker compose down -v && docker compose up --build dev`.
 - Web Serial (loading onto a real board from the CPU16 workbench) only works in a secure context:
-  `localhost` or HTTPS. If you open the server from another machine as `http://ip:8080`, the simulator
+  `localhost` or HTTPS. If you open the server from another machine as `http://ip:3347`, the simulator
   works but sending to the board does not.
 - On a corporate network that inspects TLS, `npm ci` fails with a certificate error. Pass the root
   certificate as a secret so it stays out of the image: `docker build --secret id=npm_ca,src=kok-sertifika.pem .`
@@ -203,7 +203,7 @@ only show a preview image when its URL is absolute.
 | `npm run hesap8 -- <command>` | calculator command line (below) |
 | `npm run import:6502` | download the 6502 die data from visual6502 and convert it to `public/chips/mos6502/chip.json` |
 | `npm run docker:build` | build the production image (`docker compose build web`) |
-| `npm run docker:up` / `docker:down` | start `web` in the background (http://localhost:8080) / stop it |
+| `npm run docker:up` / `docker:down` | start `web` in the background (http://localhost:3347) / stop it |
 | `npm run docker:dev` | development server in Docker |
 | `npm run docker:test` | run the tests inside the Docker image |
 
@@ -240,7 +240,7 @@ All the options: the top of `cpu16/tools/cli.ts` and [cpu16/README.md](cpu16/REA
 
 ```
 breadboarding/
-├── src/                    Silikon3D web app (React 18 + react-three-fiber + Vite)
+├── src/                    Silikon3D web app (React 19 + react-three-fiber + Vite)
 │   ├── chip/ sim/ render/  6502 die: chip data format, switch-level engine, 3D layers
 │   ├── ui/ state/          panels, section switching, zustand store
 │   ├── cpu16/              CPU16 workbench: Web IDE, motherboard + BIOS, Web Serial

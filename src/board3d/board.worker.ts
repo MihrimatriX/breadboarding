@@ -18,7 +18,7 @@ import { Ps2Sender, UartSender, type LineIo } from "./serial-in";
 /** Piksel saati / CPU saati (25,175 MHz / 4 MHz) */
 const PIXELS_PER_CYCLE = 25.175 / 4;
 
-let flash = new Uint8Array(0);
+let flash: Uint8Array = new Uint8Array(0);
 let g: GateMachine | null = null;
 let screen: ScreenSource | null = null;
 let ps2: Ps2Sender | null = null;

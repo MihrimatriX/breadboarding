@@ -9,7 +9,8 @@ import { live } from "../state/live";
 import { useApp } from "../state/store";
 
 // BVH ile milyonlarca üçgende fare altı seçim anlık çalışır
-BufferGeometry.prototype.computeBoundsTree = computeBoundsTree;
+// drei kendi içinde three-mesh-bvh 0.8 taşır ve onun tipini three'ye ekler; 0.10'un daha geniş dönüş tipi ona çevrilir
+BufferGeometry.prototype.computeBoundsTree = computeBoundsTree as unknown as typeof BufferGeometry.prototype.computeBoundsTree;
 BufferGeometry.prototype.disposeBoundsTree = disposeBoundsTree;
 Mesh.prototype.raycast = acceleratedRaycast;
 
