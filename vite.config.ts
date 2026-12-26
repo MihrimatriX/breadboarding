@@ -34,7 +34,7 @@ function vendorParcasi(id: string): string | undefined {
   if (id.includes("vite/preload-helper") || id.includes("commonjsHelpers")) return "vendor-react";
   const i = id.lastIndexOf("/node_modules/");
   if (i < 0) return undefined;
-  // @react-three paketlerinin kendi içindeki bağımlılıklar (ör. fiber'in zustand 3'ü) de onlarla gider
+  // @react-three paketlerinin kendi içindeki bağımlılıklar (ör. drei'nin three-mesh-bvh'si) de onlarla gider
   if (id.includes("/node_modules/@react-three/postprocessing/")) return "vendor-efekt";
   if (id.includes("/node_modules/@react-three/")) return "vendor-r3f";
   const yol = id.slice(i + "/node_modules/".length).split("/");
@@ -88,8 +88,8 @@ export default defineConfig({
         chunkFileNames: (c) => (c.moduleIds.some((id) => id.includes("/cpu16/cc/")) ? "assets/cpu16-ortak-[hash].js" : "assets/[name]-[hash].js"),
       },
     },
-    // three'nin çekirdeği tek başına ~700 kB (sıkıştırılmış ~180 kB) ve bölünemez; uyarı ondan büyükler için
-    chunkSizeWarningLimit: 750,
+    // three'nin çekirdeği tek başına ~760 kB (sıkıştırılmış ~190 kB) ve bölünemez; uyarı ondan büyükler için
+    chunkSizeWarningLimit: 800,
   },
   // vitest 3'ten beri eşzamanlı testler de süre sınırına tabi; kapı seviyesi testler tek başına 10-15 s sürer
   test: { environment: "node", testTimeout: 60_000, exclude: ["**/node_modules/**", "dist/**", ".claude/**"] },

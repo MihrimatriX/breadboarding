@@ -6,12 +6,12 @@ are new to the project, start with the [README](README.en.md) and the [reading p
 
 ## Environment
 
-**With npm** (Node 22, `.nvmrc`; at least 22.6 for the `cpu16` and `hesap8` commands):
+**With npm** (Node 26 recommended; at least 22.12):
 
 ```bash
 git clone https://github.com/MihrimatriX/breadboarding
 cd breadboarding
-nvm use
+nvm install 26
 npm ci
 npm run dev        # http://localhost:5173
 npm run check      # type check + tests

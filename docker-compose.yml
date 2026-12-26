@@ -1,6 +1,6 @@
 # Silikon3D için Docker Compose (Compose v2: `docker compose`).
 #
-#   docker compose up -d                 # web: üretim imajı, http://localhost:8080
+#   docker compose up -d                 # web: üretim imajı, http://localhost:3347
 #   docker compose up dev                # dev: Vite geliştirme sunucusu + HMR, http://localhost:5173
 #   docker compose run --rm cli cpu16 -- run cpu16/programs/hello.s
 #   docker compose run --rm cli hesap8 -- hesapla 255 x 7

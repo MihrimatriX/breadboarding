@@ -8,7 +8,7 @@
 // Aynı parçanın örnekleri tek InstancedMesh: ~500 pasif birkaç düzine çizim çağrısıdır. Tıklama
 // ve üstüne gelme görünmez kutularla (her pasife bir kutu) yakalanır.
 
-import { useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, type JSX, type ReactNode } from "react";
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import {
   AdditiveBlending, BoxGeometry, BufferGeometry, CircleGeometry, Color, EdgesGeometry, Euler, Group, InstancedMesh, LineSegments, Material, Matrix4, Mesh,

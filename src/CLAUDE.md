@@ -1,6 +1,6 @@
 # CLAUDE.md: src/ (Silikon3D)
 
-Vite + React 18 + react-three-fiber + drei + zustand. Kök [CLAUDE.md](../CLAUDE.md)'deki kurallar burada
+Vite + React 19 + react-three-fiber + drei + zustand. Kök [CLAUDE.md](../CLAUDE.md)'deki kurallar burada
 da geçerli. Mimari ayrıntısı: [README, Silikon3D mimarisi](../README.md#silikon3d-mimarisi); 3D görünüm ve
 konsol API'si: [cpu16/docs/3d-gorunum.md](../cpu16/docs/3d-gorunum.md).
 
