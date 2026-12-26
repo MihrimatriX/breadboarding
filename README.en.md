@@ -226,7 +226,7 @@ In Docker the same commands start with `docker compose run --rm cli` instead of 
 | `npm run cpu16 -- board kicad` | regenerate the KiCad schematics and BOMs (`cpu16/kicad/`) |
 | `npm run cpu16 -- kontrol` | after a microcode change, regenerate and check the control unit (74HC gates) |
 | `npm run cpu16 -- zamanlama [--anakart]` | static timing analysis from the schematic |
-| `npm run cpu16 -- kit` | regenerate the automatic sections of the experiment guides |
+| `npm run cpu16 -- kit` | regenerate the automatic sections of the experiment guides and the home build map |
 | `npm run cpu16 -- kurulum hepsi` | build guides (wire list, chip cards, handbook) |
 | `npm run cpu16 -- mimari [cpu\|makine\|hesap\|hepsi] [-o dir]` | architecture (block) diagrams as standalone SVGs (without a directory: the images in the docs) |
 | `npm run cpu16 -- kart-testi --port /dev/ttyUSB0` | compare the real board with the simulator over UART |
@@ -263,7 +263,7 @@ breadboarding/
 ├── hesap8/                 8-bit calculator: circuit, simulation, command line, docs, tests
 ├── public/chips/mos6502/   6502 die data (visual6502, CC BY-NC-SA 3.0)
 ├── scripts/                import-visual6502.mjs
-├── tests/                  6502 tests (against visual6502's recorded trace)
+├── tests/                  shell and Docs tests (guide, translations, markdown parser)
 ├── docs/                   reading path for the docs
 ├── docker/nginx/           nginx config for the production image
 ├── Dockerfile, docker-compose.yml, .dockerignore
@@ -294,6 +294,7 @@ If you are new, here is an order for reading the docs: **[docs/README.md](docs/R
 | Production: clock speed, build order, board test | [uretim.md](cpu16/docs/uretim.en.md) |
 | Build guides: wire list, chip cards, handbook | [kurulum.md](cpu16/docs/kurulum.en.md) |
 | The whole computer on breadboards: breadboard panels, ribbon cable, hole-to-hole wires | [breadboard.md](cpu16/docs/breadboard.en.md) |
+| Building it at home: stops, a shopping list per stop, sending programs to the board | [harita.md](cpu16/kit/harita.en.md) |
 | Experiment kit (14 experiments) | [kit/README.md](cpu16/kit/README.en.md), first [led-ve-direnc.md](cpu16/kit/led-ve-direnc.en.md) |
 | The calculator | [hesap8/README.md](hesap8/README.en.md), [tasarim.md](hesap8/docs/tasarim.en.md), [kurulum-rehberi.md](hesap8/docs/kurulum-rehberi.en.md) |
 | License of the 6502 data | [NOTICE.md](public/chips/mos6502/NOTICE.md) |
@@ -316,7 +317,7 @@ If you want to build with real chips, go in this order:
 ## Tests and verification
 
 ```bash
-npm test                                                  # all tests (781 tests, ≈ 1 minute)
+npm test                                                  # all tests (833 tests, ≈ 1 minute)
 npm run check                                             # type check + tests
 npx vitest run cpu16/tests/emu.test.ts                    # a single file
 npx vitest run cpu16/tests/cc-bios.test.ts -t "yılan"     # tests in one file whose name matches
@@ -324,9 +325,9 @@ npx vitest run cpu16/tests/cc-bios.test.ts -t "yılan"     # tests in one file w
 
 A layer counts as "done" once it passes its tests:
 
-- 6502: `tests/mos6502.test.ts` compares our engine with a 600-half-cycle trace recorded from
-  visual6502's original `chipsim.js` (address bus, data bus, R/W, SYNC). It also checks that the sum of
-  1..10 comes out as 55 and that SP=$FD after reset. In Node the engine runs ≈ 12,000 half cycles per second.
+- 6502: `tests/ceviri-kabuk.test.ts` checks the assembler's error messages in both languages and that the
+  two-language sources of the example programs assemble to the same bytes. The switch-level engine has no
+  automated test.
 - CPU16: every opcode and flag edge case; the microcode model, the gate-level CPU and the whole
   motherboard match the emulator instruction by instruction (BIOS boot and the timer interrupt
   included); every chip passes its datasheet table at gate and transistor level; the KiCad files and

@@ -54,6 +54,9 @@ For building the computer on breadboards, block by block. Each experiment is a v
 simulator and a module on the real board; the parts and connection tables at the end of each
 experiment file are generated from the board definitions.
 
+Start with the [home build map](../cpu16/kit/harita.en.md): the whole route on one page (stops, a shopping list
+and workload per stop, gate tests, how a program reaches the board).
+
 1. [kit/README.md](../cpu16/kit/README.en.md): the tools you need, general rules, troubleshooting.
 2. [LEDs, resistors and capacitors](../cpu16/kit/led-ve-direnc.en.md): color code, LED polarity,
    pull-up and pull-down resistors, decoupling. Read it once before the first experiment.
@@ -123,4 +126,6 @@ you flip a switch. On breadboards its first four stages take â‰ˆ 22 chips and 6â
 | How many MHz does the real board run at? | [uretim.md](../cpu16/docs/uretim.en.md), `npm run cpu16 -- zamanlama` |
 | Resistor color code, LED direction? | [led-ve-direnc.md](../cpu16/kit/led-ve-direnc.en.md) |
 | How do I drive the 3D view from the console? | [3d-gorunum.md](../cpu16/docs/3d-gorunum.en.md#console) |
+| What do I buy at each stop, how many wires, how long does it take? | [harita.md](../cpu16/kit/harita.en.md#the-route-in-numbers) |
+| How do I write, build and send my own program to the board? | [harita.md](../cpu16/kit/harita.en.md#software-from-the-browser-to-the-board) |
 | How do I run it with Docker? | [README: With Docker](../README.en.md#with-docker) |

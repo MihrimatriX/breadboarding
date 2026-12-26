@@ -20,7 +20,7 @@
 //                                               mimari (blok) diyagramları SVG olarak (dizinsiz: belgelerin resimleri)
 
 import { readFileSync, writeFileSync } from "node:fs";
-import { assemble } from "../asm/assembler.ts";
+import { assemble, listeMetni } from "../asm/assembler.ts";
 import { toIntelHex } from "../asm/hex.ts";
 import { Cpu16, SimpleBus } from "../emu/cpu.ts";
 import { disassemble } from "../emu/disasm.ts";
@@ -93,12 +93,7 @@ if (cmd && cmd in machineCmds) {
   } else {
     writeFileSync(out, toIntelHex(res.image, res.ranges));
   }
-  if (rest.includes("--list")) {
-    for (const l of res.listing) {
-      const bytes = l.bytes.map((b) => b.toString(16).padStart(2, "0")).join(" ");
-      console.log(`${hex4(l.addr)}  ${bytes.slice(0, 23).padEnd(23)}  ${l.source}`);
-    }
-  }
+  if (rest.includes("--list")) process.stdout.write(listeMetni(res.listing));
   const size = res.ranges.reduce((n, [s, e]) => n + e - s, 0);
   console.log(`${out}: ${size} bayt, ${res.symbols.size} sembol`);
 } else if (cmd === "run") {

@@ -74,7 +74,7 @@ export function intelHex(chunks: HexChunk[], entry?: number, perLine = 16): stri
 
 /** Derlenmiş programın HEX'i. Giriş: `main`/`start` etiketi, yoksa ilk bayt. `base` verilirse
  * adresler o fiziksel / EEPROM ofsetine kaydırılır (ör. RAM bank 36: 0x90000). */
-export function programHex(asm: AsmResult, base?: number): { hex: string; entry: number; size: number } {
+export function programHex(asm: Pick<AsmResult, "image" | "ranges" | "symbols">, base?: number): { hex: string; entry: number; size: number } {
   const first = asm.ranges.length ? asm.ranges[0][0] : 0;
   const entry = asm.symbols.get("main") ?? asm.symbols.get("start") ?? first;
   const chunks = asm.ranges.map(([s, e]) => ({

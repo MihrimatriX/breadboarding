@@ -65,4 +65,11 @@ describe("canlı derleme kararı", () => {
     expect(canliDerlenmeli(true, false, "  \n", null)).toBe(false);
     expect(canliDerlenmeli(true, false, "a", "a")).toBe(false);
   });
+
+  it("başlık dosyası (.h) tek başına derlenmez; başlık değişince aynı kaynak yeniden derlenir", () => {
+    expect(canliDerlenmeli(true, false, "c\0#define N 3", "c\0main", true)).toBe(false);
+    // tezgâh başlık düzenlenince son derleneni boşaltır: .c'ye dönünce metni aynı olsa da derlenir
+    expect(canliDerlenmeli(true, false, "c\0main", "c\0main")).toBe(false);
+    expect(canliDerlenmeli(true, false, "c\0main", "")).toBe(true);
+  });
 });

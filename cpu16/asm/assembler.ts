@@ -25,6 +25,12 @@ export interface AsmResult {
   errors: AsmError[];
 }
 
+/** Liste düz metin olarak (`asm --list` ve Web IDE'nin .lst indirmesi): adres, baytlar, kaynak satırı */
+export function listeMetni(liste: readonly Pick<ListingLine, "addr" | "bytes" | "source">[]): string {
+  const hex = (n: number, hane: number) => n.toString(16).padStart(hane, "0");
+  return liste.map((l) => `${hex(l.addr, 4).toUpperCase()}  ${l.bytes.map((b) => hex(b, 2)).join(" ").slice(0, 23).padEnd(23)}  ${l.source}`.trimEnd()).join("\n") + "\n";
+}
+
 class LineError extends Error {}
 
 // ---------------------------------------------------------------- ifadeler

@@ -33,7 +33,7 @@ Yeni bir klasör, komut ya da kural eklenince bu dosyayı da güncelle; kısa ka
 | `cpu16/kit/ kurulum/ mimari/` | 14 deneylik deney seti; kurulum belgesi üreteci; mimari diyagramları |
 | `cpu16/tools/cli.ts` | `npm run cpu16 -- <komut>`: bütün komutlar dosyanın başında |
 | `hesap8/` | hesap makinesi: `kart.ts` devre, `model.ts` altın model, `arac.ts` komutlar, `breadboard/` |
-| `tests/`, `cpu16/tests/`, `hesap8/tests/` | vitest testleri (6502, CPU16, hesap8) |
+| `tests/`, `cpu16/tests/`, `hesap8/tests/` | vitest testleri (kabuk ve Belgeler, CPU16, hesap8) |
 | `scripts/` | `import-visual6502.mjs`, `kontrast.mjs` (tema renklerinin WCAG denetimi) |
 
 Daha uzun harita: [README, Proje yapısı](README.md#proje-yapısı), [cpu16/README.md](cpu16/README.md#klasörler).
@@ -43,7 +43,7 @@ Daha uzun harita: [README, Proje yapısı](README.md#proje-yapısı), [cpu16/REA
 ```bash
 npm ci && npm run dev                          # http://localhost:5173
 npx tsc -b                                     # tip denetimi (kullanılmayan değişken de hata)
-npx vitest run                                 # bütün testler: 781 test, ≈ 1 dakika
+npx vitest run                                 # bütün testler: 833 test, ≈ 1 dakika
 npx vitest run cpu16/tests/emu.test.ts -t "ad" # tek dosya, adı eşleşen testler
 npm run build                                  # üretim derlemesi (CI de koşar); SITE_URL=https://… ile
                                                # kanonik adresler ve sitemap.xml (src/seo.ts)
@@ -71,7 +71,7 @@ npm run cpu16 -- machine x.s --cycles N < /dev/null   # bütün bilgisayar komut
 | kart tanımı (`cpu16/board/`, `cpu16/chips/`, `hesap8/kart.ts`) | `npm run cpu16 -- board kicad` | `cpu16/kicad/**` |
 | yeni çip ya da pasif | `npm run cpu16 -- kicad-sym` | `cpu16/kicad/cpu16.kicad_sym` |
 | `cpu16/micro/cpu16.ucode` | `npm run cpu16 -- kontrol` | `cpu16/micro/cpu16-ucode.ts` |
-| kart tanımı, `cpu16/kit/deneyler.ts` | `npm run cpu16 -- kit` | `cpu16/kit/deney-*.md` otomatik bölümleri, `kit/gorseller/` |
+| kart tanımı, breadboard verisi, `cpu16/kit/deneyler.ts` | `npm run cpu16 -- kit` | `cpu16/kit/deney-*.md` ve `kit/harita.md`, `harita.en.md` otomatik bölümleri, `kit/gorseller/` |
 | kart tanımı, diyagram yerleşimi, tema renkleri | `npm run cpu16 -- mimari` | `cpu16/docs/img/mimari-*.svg`, `hesap8/docs/img/mimari-hesap.svg` (İngilizceleri `*.en.svg`) |
 | bir CPU16 kartının netlisti ya da pano tanımı | `npm run cpu16 -- breadboard --uret <kart>` (CPU ≈ 2,5 dakika) | `cpu16/breadboard/veri/<kart>.ts` |
 | hesap8 netlisti ya da yerleşimi | `npm run hesap8 -- breadboard --uret` | `hesap8/breadboard/veri.ts` |
@@ -112,11 +112,16 @@ Breadboard verisi netlistin parmak izini taşır: devre değişip veri eskirse p
 ## Bilinen tuzaklar
 
 - `npm run cpu16 -- machine` stdin'i bekler: komutun sonuna `< /dev/null` ekle.
+- Windows'ta testleri PowerShell'den koştur: Git Bash'te `npx vitest` her dosyada "Cannot read properties of
+  undefined (reading 'config')" ile düşebilir. Satır sonları her platformda LF'tir (`.gitattributes`): üretilen
+  dosyaları depodakiyle bayt bayt karşılaştıran testler CRLF ile açılmış kopyada kırılır.
 - `node_modules` içine hiçbir şey yazma. İç içe bir `node_modules/node_modules` bağlantısı
   react-three-fiber'ı iki kez paketler; 3D görünüm "R3F: Hooks can only be used within the Canvas"
   hatasıyla boş kalır.
 - Bütün bölümler hep bağlı (gizlenenler de): Playwright'ta `:visible` seçici kullan, yoksa gizli
   bölümdeki eş öğe eşleşir.
+- Kayıtlı dil yokken arayüz tarayıcının diline göre açılır (`ilkDil`, `src/ui/ayarlar.ts`): başsız
+  Chromium'da İngilizce gelir. Türkçe metinle seçeceksen önce `localStorage`'a `silikon3d.dil` = `tr` yaz.
 - Başsız tarayıcıda WebGL yavaş (swiftshader); 3D'deki kapı seviyesi simülasyon saniyede birkaç bin
   çevrim koşar, UART ve VGA çıktısını beklerken bol zaman ver. `vite preview` sunucusunu PID'iyle durdur.
 - `kicad-cli`, `g++`, `python3`, `playwright` yoksa bazı testler atlanır (Docker'da 16 test).
@@ -127,5 +132,6 @@ Breadboard verisi netlistin parmak izini taşır: devre değişip veri eskirse p
 [README.md](README.md) (genel bakış, komutlar) · [docs/README.md](docs/README.md) (okuma yolu, "hangi soru
 hangi belgede") · [CONTRIBUTING.md](CONTRIBUTING.md) (kurallar, sık yapılan işler: yeni çip, kart,
 program) · [cpu16/README.md](cpu16/README.md) · [spec.md](cpu16/docs/spec.md) ·
+[harita.md](cpu16/kit/harita.md) (evde kurulum: duraklar, alışveriş listesi, programı karta gönderme) ·
 [breadboard.md](cpu16/docs/breadboard.md) · [3d-gorunum.md](cpu16/docs/3d-gorunum.md) (konsol API'si) ·
 [hesap8/README.md](hesap8/README.md)

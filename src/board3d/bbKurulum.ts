@@ -128,8 +128,8 @@ const ASAMA_EN: Record<string, string> = {
   "Deney 10: G/Ç adreslerini (FF20–FF3F) okuyan bir programla durum register'ının sabit bitlerini gör.":
     "Experiment 10: run a program that reads the I/O addresses (FF20–FF3F) and check the fixed bits of the status register.",
   "UART ve USB-seri modülü": "UART and USB serial module",
-  "Deney 10: CH340 modülünü tak; 115200 8N1 terminalde BIOS'un açılış yazısı ve yankı.":
-    "Experiment 10: plug in the CH340 module; a 115200 8N1 terminal shows the BIOS startup message and echoes what you type.",
+  "Deney 10: CH340 modülünü tak; terminalde (8N1; 1 MHz kartta 28 800 baud) deneme programının başlığı ve yazdıklarının yankısı.":
+    "Experiment 10: plug in the CH340 module; the terminal (8N1; 28,800 baud on a 1 MHz board) shows the test program's banner and echoes what you type.",
   "Zamanlayıcı ve kesme denetleyicisi": "Timer and interrupt controller",
   "Deney 10: zamanlayıcı kesmesiyle sayan örnek program; IRQ hattı (uyarlayıcının 8. pini) periyodik.":
     "Experiment 10: an example program counts with the timer interrupt; the IRQ line (adapter pin 8) is periodic.",
@@ -143,7 +143,8 @@ const ASAMA_EN: Record<string, string> = {
   "Deney 11: HSYNC 31,5 kHz, VSYNC 60 Hz (osiloskop ya da frekans ölçer); monitör siyah bir görüntüye kilitlenir.":
     "Experiment 11: HSYNC 31.5 kHz, VSYNC 60 Hz (oscilloscope or frequency counter); the monitor locks onto a black picture.",
   "Piksel yolu, imleç ve renk DAC'ı": "Pixel path, cursor and color DAC",
-  "Deney 11: ekranda BIOS'un açılış yazısı ve yanıp sönen imleç.": "Experiment 11: the BIOS startup message and a blinking cursor on the screen.",
+  "Deney 11: ekranda deneme programının yazısı (\"Merhaba, CPU16!\"), 16 renk çubuğu ve artan kare sayacı.":
+    "Experiment 11: the test program's text (\"Merhaba, CPU16!\"), 16 color bars and a running frame counter on the screen.",
   // KYB
   "Adres çözme ve veriyolu tamponu": "Address decoding and bus buffer",
   "Deney 14: FF40–FF4F'yi okuyan program; seçim hatları adres anahtarlarıyla doğru hücreyi seçer.":

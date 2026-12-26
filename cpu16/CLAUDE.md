@@ -31,7 +31,7 @@ ROM'u), `programlayici/` (Arduino EEPROM programlayıcısı), `tools/` (komut sa
 | bir kartın devresi | `board/<ad>-card.ts` | `board` (ERC), `board kicad`, `kit`, `mimari`, `breadboard --uret <kart>`, `zamanlama --anakart` |
 | yeni çip | `chips/parts/<ad>.ts`, `chips/library.ts` | `kicad-sym`, `npx vitest run cpu16/tests/chips.test.ts` |
 | yeni kart | [CONTRIBUTING.md](../CONTRIBUTING.md#yeni-bir-kart-eklemek-cpu16-anakartı) adımları: `FULL_MACHINE_CARDS`, `KICAD_CARDS`, `CARD_TITLES`, `KURULUM_KARTLARI`, `CARD_REF_BASE` | yukarıdakiler + emülatörle karşılaştıran test |
-| breadboard pano düzeni | `breadboard/panolar.ts` (`PANOLAR`: ızgara, `duzen`, bölgeler, aşamalar, `ekBesleme`), `breadboard/yerlesim.ts` | `breadboard --uret <kart>`, `breadboard`, belgelerdeki sayılar |
+| breadboard pano düzeni | `breadboard/panolar.ts` (`PANOLAR`: ızgara, `duzen`, bölgeler, aşamalar, `ekBesleme`), `breadboard/yerlesim.ts` | `breadboard --uret <kart>`, `breadboard`, `kit` (kurulum haritasının sayıları), belgelerdeki sayılar |
 | bölge ya da grup metni | `board/bolum-metin.ts` | `bolum-bilgi`, `bolum-belge` testleri |
 | örnek program | CONTRIBUTING'deki tablo (`programs/`, `bios/ornekler/`, `kit/programlar/`) | ilgili test |
 

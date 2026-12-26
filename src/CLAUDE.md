@@ -10,7 +10,7 @@ konsol API'si: [cpu16/docs/3d-gorunum.md](../cpu16/docs/3d-gorunum.md).
 |---|---|---|---|
 | Açılış sayfası | kök, `#giris` | `giris/Giris.tsx` | `giris/`: `icerik.ts` (adres kararı `girisMi`, iki dilli metinler); bölüm kodu inmez |
 | 6502 die | `#6502` | `App.tsx` | `chip/`, `sim/` (anahtar seviyesi motor, worker), `render/` |
-| CPU16 tezgâhı | `#cpu16` | `cpu16/Cpu16Bench.tsx` | `cpu16/`: `MachineBench.tsx` (IDE + BIOS + VGA), `FlatBench.tsx` (düz bellek); editör `KodAlani.tsx` (saydam textarea + renkli `<pre>` + satır numaraları, parçalar `renklendir.ts`, testi `arayuz.test.ts`); canlı mod `canli.ts` (tezgâh ve 3D kart, testi `canli.test.ts`) |
+| CPU16 tezgâhı | `#cpu16` | `cpu16/Cpu16Bench.tsx` | `cpu16/`: `MachineBench.tsx` (IDE + BIOS + VGA: kod solda boydan boya, bilgisayar sağda, üstte ekran altta aletler; telefonda ekran, düzenleyici, aletler), `FlatBench.tsx` (düz bellek); editör `KodAlani.tsx` (saydam textarea + renkli `<pre>`, `satirNo` ile satır numaraları, Tab ve Enter girintisi, parçalar `renklendir.ts`, testi `arayuz.test.ts`); kendi dosyaların `dosyalar.ts` (tarayıcıda saklama, ad kuralı, indirme); canlı mod `canli.ts` (tezgâh ve 3D kart, testi `canli.test.ts`) |
 | CPU16 kartı 3D | `#kart` | `board3d/BoardView.tsx` | `board3d/` |
 | 8 bit hesap 3D | `#hesap` | `board3d/BoardView.tsx` (hesap modu) | `board3d/hesap.ts`, `HesapPanel.tsx` |
 | Mimari | `#mimari` | `mimari/MimariView.tsx` | `mimari/` |
@@ -53,7 +53,8 @@ ya da kısayolu değişince oradaki adımı da güncelle.
 
 - Kullanıcıya görünen her metin iki dilli ve kullanıldığı yerde çift: bileşende `const t = useT();`
   sonra `t("Durdur", "Stop")`; bileşen dışında `ceviri(tr, en)` (`ui/ceviri.ts`). Seçim `ui/ayarlar.ts`
-  deposunda (`dil`, `L` kısayolu, `<html lang>`).
+  deposunda (`dil`, `L` kısayolu, `<html lang>`). İlk açılışta `ilkDil`: kayıtlı seçim, yoksa tarayıcının
+  dil listesinde Türkçe varsa Türkçe, değilse İngilizce (testi `tests/ceviri-kabuk.test.ts`).
 - Modül düzeyindeki tablolarda `ceviri()` çağırma (dil değişince güncellenmez): `{ tr, en }` (`IkiDil`)
   tut, çizerken `sec(m, dil)`. Saf fonksiyonlar `dil: Dil = "tr"` alır; varsayılan Türkçe testleri korur.
 - `cpu16/` ve `hesap8/` veri tablolarında Türkçe alanlar belge üreteçlerine gider, değişmez; İngilizce

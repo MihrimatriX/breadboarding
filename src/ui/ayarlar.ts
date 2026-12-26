@@ -50,13 +50,12 @@ function ilkSecim(): TemaSecimi {
 
 /**
  * İlk açılışta dil: kaydedilmiş seçim varsa o. Yoksa tarayıcının dil listesine (navigator.languages)
- * göre karar verilir.
+ * göre: listede Türkçe varsa (sırası fark etmez; "en-US, tr" yaygın bir sıralama) ya da liste boşsa
+ * (tarayıcı dışı: test, derleme) Türkçe, yoksa İngilizce.
  */
 export function ilkDil(kayitli: string | null, tarayici: readonly string[]): Dil {
   if (kayitli === "tr" || kayitli === "en") return kayitli;
-  // TODO(human): kayıtlı seçim yokken varsayılan dil
-  void tarayici;
-  return "tr";
+  return tarayici.length === 0 || tarayici.some((d) => /^tr\b/i.test(d)) ? "tr" : "en";
 }
 
 const tarayiciDilleri = (): readonly string[] =>

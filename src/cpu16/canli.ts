@@ -53,8 +53,10 @@ export function hizliYukle(m: Machine, img: Imaj, entry: number, istemGeldi: () 
 
 /**
  * Canlı derlemenin ne zaman yapılacağına karar verir: kaynak ya da dil son derlenenden farklıysa ve
- * makine meşgul değilse. Aynı kaynak tekrar derlenmez (ör. dil değişip geri gelince).
+ * makine meşgul değilse. Aynı kaynak tekrar derlenmez (ör. dil değişip geri gelince). Başlık dosyası (.h)
+ * tek başına derlenmez: yazarken hata göstermesin; değişince tezgâh sonDerlenen'i boşaltır, onu kullanan
+ * .c dosyasına dönünce program yeni başlıkla derlenir.
  */
-export function canliDerlenmeli(acik: boolean, mesgul: boolean, kaynak: string, sonDerlenen: string | null): boolean {
-  return acik && !mesgul && kaynak.trim() !== "" && kaynak !== sonDerlenen;
+export function canliDerlenmeli(acik: boolean, mesgul: boolean, kaynak: string, sonDerlenen: string | null, baslik = false): boolean {
+  return acik && !mesgul && !baslik && kaynak.trim() !== "" && kaynak !== sonDerlenen;
 }

@@ -124,7 +124,7 @@ export function kitData(): KitData {
   return { boards, elems };
 }
 
-const natural = (a: string, b: string) => a.localeCompare(b, "tr", { numeric: true });
+export const natural = (a: string, b: string) => a.localeCompare(b, "tr", { numeric: true });
 const pinText = (e: Elem, p: Pin) => (e.passive ? `${e.ref}.${p.num}` : `${e.ref}-${p.num} ${p.name}`);
 const isDriver = (e: Elem, p: Pin) => e.passive || p.dir === "out" || p.dir === "tri" || p.dir === "bidir";
 
@@ -295,8 +295,7 @@ export function updateGuide(text: string, section: string): string {
   return text.slice(0, a) + block + text.slice(b + OTO_BITTI.length);
 }
 
-export function guideFiles(read: (path: string) => string | null): { path: string; content: string }[] {
-  const data = kitData();
+export function guideFiles(read: (path: string) => string | null, data: KitData = kitData()): { path: string; content: string }[] {
   return DENEYLER.map((d) => {
     const path = `${KIT_DIR}/${dosyaAdi(d)}`;
     const text = read(path) ?? `# Deney ${d.no}: ${d.baslik}\n`;

@@ -96,3 +96,33 @@ export function renklendir(kaynak: string, dil: Dil): Parca[][] {
   }
   return satirlar;
 }
+
+/** Metinde `satir`ın (1'den) başındaki, verilirse `sutun`undaki (1'den) karakterin konumu; satır yoksa metnin sonu */
+export function satirKonumu(metin: string, satir: number, sutun = 1): number {
+  let k = 0;
+  for (let s = 1; s < satir; s++) {
+    const son = metin.indexOf("\n", k);
+    if (son < 0) return metin.length;
+    k = son + 1;
+  }
+  const satirSonu = metin.indexOf("\n", k);
+  return Math.min(k + Math.max(0, sutun - 1), satirSonu < 0 ? metin.length : satirSonu);
+}
+
+/** `konum`un bulunduğu satırın başı */
+const satirBasi = (metin: string, konum: number) => metin.lastIndexOf("\n", konum - 1) + 1;
+
+/** İmlecin satırının girintisi (baştaki boşluk ve sekmeler; imleçten sonrası sayılmaz): Enter bunu yeni satıra taşır */
+export function satirGirintisi(metin: string, konum: number): string {
+  return /^[ \t]*/.exec(metin.slice(satirBasi(metin, konum), konum))![0];
+}
+
+/** Assembly'de sekme durakları: etiket, komut ve işlenenler 8'lik sütunlarda hizalanır (örnek programlar gibi) */
+const ASM_SEKME = 8;
+
+/** Tab'ın yazdığı boşluk: C'de iki boşluk; assembly'de imleci sıradaki sekme durağına götürecek kadar */
+export function sekmeBoslugu(metin: string, konum: number, dil: Dil): string {
+  if (dil === "c") return "  ";
+  const sutun = konum - satirBasi(metin, konum);
+  return " ".repeat(ASM_SEKME - (sutun % ASM_SEKME));
+}

@@ -32,12 +32,12 @@ export const ILK_ADIMLAR: Record<Mode, IkiDil[]> = {
   ],
   cpu16: [
     {
-      tr: "Alttaki düzenleyicide bir örnek program seç: assembly ya da C.",
-      en: "Pick an example program in the editor below, in assembly or C.",
+      tr: "Soldaki düzenleyicide bir örnek program seç ya da Dosya menüsünden kendi dosyanı oluştur (tarayıcıda saklanır). Assembly | C düğmesi o dilde en son açtığın programa geçer.",
+      en: "Pick an example program in the editor on the left, or create your own file from the File menu (stored in the browser). The Assembly | C switch opens the program you last used in that language.",
     },
     {
-      tr: "Canlı açıkken yazmayı bırakınca program derlenir, RAM'e yazılır ve çalışır. Derle ve RAM'e yükle (`Ctrl+Enter`) onu gerçek karttaki gibi UART'tan yükler.",
-      en: "With Live on, the program compiles, goes into RAM and runs when you stop typing. Compile and load into RAM (`Ctrl+Enter`) loads it over UART as on the real board.",
+      tr: "Canlı açıkken yazmayı bırakınca program derlenir, RAM'e yazılır ve çalışır. Derle ve RAM'e yükle (`Ctrl+Enter`) onu gerçek karttaki gibi UART'tan yükler. Derle (`Ctrl+B`) yalnız derler: hatalar ya da boyut; HEX ve liste indirilebilir.",
+      en: "With Live on, the program compiles, goes into RAM and runs when you stop typing. Compile and load into RAM (`Ctrl+Enter`) loads it over UART as on the real board. Build (`Ctrl+B`) only compiles: errors or the size; the HEX and listing can then be downloaded.",
     },
     {
       tr: "VGA ekranına tıkla: klavyen PS/2 olarak karta gider (ABD düzeni). Terminale tıklarsan tuşlar UART'tan monitöre gider.",

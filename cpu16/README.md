@@ -51,7 +51,7 @@ bu tanımdan üretilir.
 | Üretim, zamanlama, kart testi | [uretim.md](docs/uretim.md) |
 | Kurulum belgeleri: tel listesi, çip kartları, el kitabı | [kurulum.md](docs/kurulum.md) |
 | Bütün bilgisayar breadboard'da: panolar, şerit kablo, delikten deliğe teller | [breadboard.md](docs/breadboard.md) |
-| Deney seti | [kit/README.md](kit/README.md), [LED, direnç ve kondansatör](kit/led-ve-direnc.md) |
+| Deney seti | [evde kurulum haritası](kit/harita.md), [kit/README.md](kit/README.md), [LED, direnç ve kondansatör](kit/led-ve-direnc.md) |
 
 ## Komutlar
 
@@ -83,7 +83,7 @@ npm run cpu16 -- kontrol                             # mikrokod değişince: kon
 npm run cpu16 -- zamanlama --anakart                 # şemadan statik zamanlama analizi
 
 # deney seti, kurulum, gerçek kart
-npm run cpu16 -- kit                                 # deney rehberlerinin otomatik bölümlerini üret
+npm run cpu16 -- kit                                 # deney rehberlerinin ve kurulum haritasının otomatik bölümlerini üret
 npm run cpu16 -- kurulum hepsi                       # kurulum belgeleri (HTML + PDF): tel listesi, çip kartları, el kitabı
 npm run cpu16 -- breadboard                          # breadboard panoları: ölçüler, besleme, bağlantının netlistle doğrulanması
 npm run cpu16 -- breadboard-belge hepsi              # breadboard kurulum belgeleri (HTML + PDF): kart başına pano + dizin

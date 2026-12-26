@@ -10,10 +10,13 @@ const SINIF_RENGI: Record<UcSinifi, TelRengi> = {
   vcc: "kirmizi", gnd: "siyah", adres: "sari", veri: "mavi", secim: "turuncu", kontrol: "yesil", saat: "beyaz", reset: "mor", dis: "kahverengi",
 };
 
-/** Renk tablosu (RENK_KODU sırasıyla): belgelerde ve kurulum modunda */
-export const CPU_BB_RENKLERI: RenkTanimi[] = RENK_KODU.map((r) =>
-  renkGrubu(SINIF_RENGI[r.sinif], r.ad, r.sinif === "vcc" || r.sinif === "gnd" ? `${r.aciklama}; ray köprüleri` : r.aciklama),
-);
+/** Renk tablosu (RENK_KODU sırasıyla), grubu ve açıklaması seçili dilde: belgelerde ve kurulum modunda */
+export const cpuBbRenkleri = (dil: "tr" | "en" = "tr"): RenkTanimi[] =>
+  RENK_KODU.map((r) => {
+    const m = dil === "en" ? { ...r.en, kopru: "rail jumpers" } : { ad: r.ad, aciklama: r.aciklama, kopru: "ray köprüleri" };
+    return renkGrubu(SINIF_RENGI[r.sinif], m.ad, r.sinif === "vcc" || r.sinif === "gnd" ? `${m.aciklama}; ${m.kopru}` : m.aciklama);
+  });
+export const CPU_BB_RENKLERI: RenkTanimi[] = cpuBbRenkleri();
 
 export const cpuRenkTanimi = (r: TelRengi): RenkTanimi => CPU_BB_RENKLERI.find((x) => x.renk === r)!;
 

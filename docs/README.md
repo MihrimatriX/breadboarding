@@ -51,6 +51,9 @@ Bilgisayarı breadboard'da, blok blok kurmak için. Her deney bir video, simüla
 kartta bir modül; her deney dosyasının sonundaki malzeme ve bağlantı tabloları kart tanımlarından
 üretilir.
 
+Önce [evde kurulum haritası](../cpu16/kit/harita.md): bütün yol tek sayfada (duraklar, durak durak alışveriş
+listesi ve iş yükü, geçiş testleri, programın karta gidişi).
+
 1. [kit/README.md](../cpu16/kit/README.md): gereken araçlar, genel kurallar, sorun giderme.
 2. [LED, direnç ve kondansatör](../cpu16/kit/led-ve-direnc.md): renk kodu, LED'in kutbu, çekme
    dirençleri, dekuplaj. İlk deneyden önce bir kez oku.
@@ -119,4 +122,6 @@ görünür. Breadboard'da ilk dört aşaması ≈ 22 entegre ve 6–7 breadboard
 | Gerçek kart kaç MHz'de çalışır? | [uretim.md](../cpu16/docs/uretim.md), `npm run cpu16 -- zamanlama` |
 | Dirençlerin renk kodu, LED'in yönü? | [led-ve-direnc.md](../cpu16/kit/led-ve-direnc.md) |
 | 3D görünümü konsoldan nasıl sürerim? | [3d-gorunum.md](../cpu16/docs/3d-gorunum.md#konsol) |
+| Hangi durakta ne alınır, kaç tel, ne kadar sürer? | [harita.md](../cpu16/kit/harita.md#sayılarla-yol) |
+| Kendi programımı nasıl yazar, derler, karta gönderirim? | [harita.md](../cpu16/kit/harita.md#yazılım-tarayıcıdan-karta) |
 | Docker ile nasıl çalıştırırım? | [README: Docker ile](../README.md#docker-ile) |

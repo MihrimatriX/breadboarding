@@ -5,7 +5,7 @@
 
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import biosSource from "../../cpu16/bios/bios.s?raw";
-import { assemble } from "../../cpu16/asm/assembler";
+import { assemble, listeMetni } from "../../cpu16/asm/assembler";
 import { buildProgram } from "../../cpu16/cc/index";
 import { LIB } from "../../cpu16/cc/lib-vite";
 import { buildBios, type BiosBuild } from "../../cpu16/bios/build";
@@ -18,12 +18,16 @@ import { SET2 } from "../../cpu16/emu/devices/keyboard";
 import { textToChar } from "../../cpu16/video/font";
 import { sec, useDil, useT, type IkiDil } from "../ui/ceviri";
 import {
-  AppHeader, Bayrak, Group, Menu, Meter, OdakDugmesi, PanelToggle, Section, Splitter, Tabs, YanBolucu, duzenStili, heightShare, useLayout, usePaneller, type Shortcut, type TabDef,
+  AppHeader, Bayrak, Group, Menu, Meter, OdakDugmesi, PanelToggle, Section, Splitter, Tabs, duzenStili, useLayout, usePaneller, type Shortcut, type TabDef,
 } from "../ui/Shell";
 import { Simge } from "../ui/simgeler";
 import { dilBul, ornekDili, type Dil } from "./dil";
-import { KodAlani } from "./KodAlani";
-import { CANLI_BEKLEME_MS, canliDerlenmeli, canliOku, canliYaz, hizliYukle } from "./canli";
+import {
+  AD_SINIRI, KENDI, bosAd, derleyiciDosyalari, dosyaAdiDuzelt, dosyaDili, dosyaListesi, dosyaOku, dosyaSil, dosyaYaz, indir, kendiAdi, kendiMi, uzantiDegistir,
+  type Depo, type Uzanti,
+} from "./dosyalar";
+import { KodAlani, satiraGit } from "./KodAlani";
+import { CANLI_BEKLEME_MS, canliDerlenmeli, canliOku, canliYaz, hizliYukle, type Imaj } from "./canli";
 import { VgaRenderer } from "./vga";
 import { TerminalText, WebSerialLink, webSerial } from "./serial";
 
@@ -31,11 +35,12 @@ const sources = import.meta.glob("../../cpu16/bios/ornekler/*.{s,c}", { query: "
 /** Örnekler: assembly dosyaları uzantısız ("merhaba"), C dosyaları uzantılı ("yilan.c") anahtarla */
 const EXAMPLES = Object.fromEntries(Object.entries(sources).map(([p, s]) => [p.split("/").pop()!.replace(/\.s$/, ""), s]));
 const ORDER = [
-  "merhaba", "saat", "renkler", "onbellek",
+  "merhaba", "saat", "renkler", "onbellek", "yeni",
   "yeni.c", "selam.c", "sayilar.c", "uzun.c", "kalbur.c", "siralama.c", "liste.c", "hesap.c", "sabit.c",
   "ekran.c", "kesme.c", "hayat.c", "yilan.c",
 ].filter((n) => n in EXAMPLES);
 const LABELS: Record<string, IkiDil> = {
+  yeni: { tr: "yeni.s · boş şablon, buradan başla", en: "yeni.s · empty template, start here" },
   merhaba: { tr: "merhaba.s · renkli selam ve toplam", en: "merhaba.s · colored greeting and a sum" },
   saat: { tr: "saat.s · kutu çizimi ve saat", en: "saat.s · box drawing and a clock" },
   renkler: { tr: "renkler.s · 16×16 renk tablosu", en: "renkler.s · 16×16 color table" },
@@ -54,23 +59,60 @@ const LABELS: Record<string, IkiDil> = {
   "hayat.c": { tr: "hayat.c · C: Hayat Oyunu (R, Q)", en: "hayat.c · C: Game of Life (R, Q)" },
   "yilan.c": { tr: "yilan.c · C: yılan oyunu (W A S D)", en: "yilan.c · C: snake game (W A S D)" },
 };
-/** Kullanıcının örnek üzerinde yaptığı değişiklikler tarayıcıda saklanır (sayfa yenilense de kaybolmaz) */
+/** localStorage'a geç erişen depo: erişim kapalıysa hata dosyalar.ts'teki işlevlerin içinde yakalanır */
+const DEPO: Depo = {
+  getItem: (k) => localStorage.getItem(k),
+  setItem: (k, v) => localStorage.setItem(k, v),
+  removeItem: (k) => localStorage.removeItem(k),
+};
+/**
+ * Seçicideki program ya bir örnektir ("merhaba", "yilan.c") ya da kullanıcının kendi dosyası ("dosya:oyun.c").
+ * Örnek üzerindeki değişiklikler ve kullanıcının dosyaları tarayıcıda saklanır (sayfa yenilense de kaybolmaz).
+ */
 const KAYNAK_ANAHTARI = (name: string) => `cpu16.kaynak.${name}`;
 function kayitliKaynak(name: string): string {
+  if (kendiMi(name)) return dosyaOku(DEPO, kendiAdi(name)) ?? "";
   try {
     return localStorage.getItem(KAYNAK_ANAHTARI(name)) ?? EXAMPLES[name] ?? "";
   } catch {
     return EXAMPLES[name] ?? "";
   }
 }
-function kaynakKaydet(name: string, src: string): void {
+/** false: tarayıcı deposu dolu ya da kapalı, değişiklik yalnız açık sekmede */
+function kaynakKaydet(name: string, src: string): boolean {
+  if (kendiMi(name)) return dosyaYaz(DEPO, kendiAdi(name), src);
   try {
     if (src === EXAMPLES[name]) localStorage.removeItem(KAYNAK_ANAHTARI(name));
     else localStorage.setItem(KAYNAK_ANAHTARI(name), src);
+    return true;
   } catch {
-    /* depolama kapalı: değişiklik yalnız bu oturumda kalır */
+    return false;
   }
 }
+/** Son açılan program hatırlanır: sayfa yenilenince üzerinde çalışılan dosya yerine ilk örnek açılmasın */
+const SON_PROGRAM = "cpu16.sonProgram";
+function ilkProgram(): string {
+  try {
+    const p = localStorage.getItem(SON_PROGRAM) ?? "";
+    if (kendiMi(p) ? dosyaListesi(DEPO).includes(kendiAdi(p)) : ORDER.includes(p)) return p;
+  } catch {
+    /* depolama kapalı */
+  }
+  return ORDER[0];
+}
+/** Programın dili: kendi dosyasında uzantıdan (içerik boş ya da belirsiz olabilir), örnekte içerikten */
+const progDili = (name: string, text: string): Dil => (kendiMi(name) ? dosyaDili(kendiAdi(name)) : (dilBul(text) ?? ornekDili(name)));
+/** Programın dosya adı: kendi dosyasında adı, örnekte anahtarı (assembly örnekleri uzantısız: "merhaba" → "merhaba.s") */
+const kaynakAdi = (name: string): string => (kendiMi(name) ? kendiAdi(name) : name.endsWith(".c") ? name : `${name}.s`);
+/** Yeni dosyanın başlangıç içeriği: örneklerdeki boş şablonlar */
+const SABLON: Record<Uzanti, string> = { ".c": EXAMPLES["yeni.c"] ?? "", ".s": EXAMPLES.yeni ?? "", ".h": "" };
+/** Durum satırının metni; ton verilirse satır başarı ya da hata renginde görünür */
+type Bilgi = IkiDil & { ton?: "ok" | "hata" };
+const DEPO_DOLU: Bilgi = {
+  ton: "hata",
+  tr: "Tarayıcı deposu dolu ya da kapalı: değişiklik kaydedilemedi, sayfa kapanınca kaybolur. Dosya menüsünden kaynağı indir.",
+  en: "Browser storage is full or disabled: your change was not saved and will be lost when the page closes. Download the source from the File menu.",
+};
 /** Kart testi programları (cpu16/bios/testler): gerçek kart bunları simülatörle aynı çıktıyla geçmeli */
 const TESTLER = Object.fromEntries(
   Object.entries(import.meta.glob("../../cpu16/bios/testler/*.{s,c}", { query: "?raw", import: "default", eager: true }) as Record<string, string>).map(([p, s]) => [
@@ -120,8 +162,11 @@ function bios(): BiosBuild {
 }
 
 type Status = { kind: "idle" | "run" | "halt" | "bad"; text: string };
-/** Derleyici hatası: sütun yalnız cc16'dan gelir; ileti cpu16/asm ve cpu16/cc'den Türkçe */
-type Hata = { line: number; col?: number; message: string };
+/** Derleyici hatası: sütun yalnız cc16'dan gelir; ileti cpu16/asm ve cpu16/cc'den Türkçe. `file`: hata
+ * düzenleyicideki dosyada değil, onun #include ettiği başka bir dosyadaysa o dosyanın adı */
+type Hata = { line: number; col?: number; message: string; file?: string };
+/** Son başarılı derlemenin çıktısı: indirilebilir HEX ve liste, canlı modun RAM'e yazdığı imaj; kaynak değişince atılır */
+type Derleme = { hex: string; liste: string; entry: number; size: number; ozet: IkiDil; imaj: Imaj };
 const yasadisi = (a: number): IkiDil => ({ tr: `yasadışı komut @ ${hex4(a)}`, en: `illegal instruction @ ${hex4(a)}` });
 
 export function MachineBench({ switcher }: { switcher: ReactNode }) {
@@ -136,20 +181,29 @@ export function MachineBench({ switcher }: { switcher: ReactNode }) {
   });
   const [term] = useState(() => new TerminalText());
   const [boardTerm] = useState(() => new TerminalText());
-  const [prog, setProg] = useState(ORDER[0]);
-  const [src, setSrc] = useState(() => kayitliKaynak(ORDER[0]));
-  /** Editördeki dil: örnekten gelir, yazdıkça içerikten tahmin edilir; elle seçilirse o kalır */
-  const [lang, setLang] = useState<Dil>(() => dilBul(kayitliKaynak(ORDER[0])) ?? ornekDili(ORDER[0]));
-  const langManual = useRef(false);
+  const [prog, setProg] = useState(ilkProgram);
+  const [src, setSrc] = useState(() => kayitliKaynak(prog));
+  /** Editördeki dil (progDili); örneğin üstüne başka dilde kod yazılırsa içerikten yeniden tahmin edilir */
+  const [lang, setLang] = useState<Dil>(() => progDili(prog, src));
+  /** Her dilde en son açılan program: dil düğmesi (Assembly | C) ona geçer */
+  const sonProg = useRef<Partial<Record<Dil, string>>>({ [lang]: prog });
   const [errors, setErrors] = useState<Hata[]>([]);
+  const [dosyalar, setDosyalar] = useState(() => dosyaListesi(DEPO));
+  const [yeniAd, setYeniAd] = useState("");
+  const [silOnay, setSilOnay] = useState(false);
+  const [derleme, setDerleme] = useState<Derleme | null>(null);
+  const editorRef = useRef<HTMLTextAreaElement>(null);
+  const dosyaSec = useRef<HTMLInputElement>(null);
   // bilgi, meşgul ve hata metinleri iki dilli saklanır: dil sonradan değişince de doğru dilde görünsün
-  const [info, setInfo] = useState<IkiDil>({
+  const [info, setInfo] = useState<Bilgi>({
     tr: "BIOS açıldı. Ekrana tıklayıp monitöre komut yazabilir ya da bir program yükleyebilirsin.",
     en: "The BIOS has started. Click the screen to type monitor commands, or load a program.",
   });
   const [running, setRunning] = useState(true);
   const [speed, setSpeed] = useState(1);
   const [busy, setBusy] = useState<IkiDil | null>(null);
+  /** Yükleme ilerlemesi (0–1): düzenleyicinin üstündeki ince şerit; yükleme yokken null */
+  const [ilerleme, setIlerleme] = useState<number | null>(null);
   const [testOut, setTestOut] = useState("");
   /** Gerçek kartın UART hızı: UART bit süresi CPU saatinden (TCLK) bölünür, 1 MHz'de 28 800 baud */
   const [baud, setBaud] = useState(115200);
@@ -164,6 +218,8 @@ export function MachineBench({ switcher }: { switcher: ReactNode }) {
   const [canli, setCanli] = useState(() => canliOku("cpu16"));
   /** son canlı derlenen dil + kaynak; ilk açılıştaki örnek BIOS ekranını bozmasın diye baştan dolu */
   const sonDerlenen = useRef<string | null>(null);
+  /** son değişiklik tarayıcıya kaydedilemedi: canlı modun iletileri bu uyarıyı örtmesin */
+  const kayitHatasi = useRef(false);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const termRef = useRef<HTMLPreElement | null>(null);
@@ -174,10 +230,11 @@ export function MachineBench({ switcher }: { switcher: ReactNode }) {
   const tail = useRef("");
   const held = useRef(new Set<string>());
   const prevRegs = useRef<number[]>(Array.from(m.cpu.regs));
-  // düzenleyici ilk açılışta pencerenin yaklaşık beşte ikisi; VGA ekranı kalan yere 4:3 sığar
-  const [lay, setLay] = useLayout("cpu16", { side: true, bottom: true, bottomH: heightShare(0.42, 260, 460), sideTab: "durum" });
+  // kod solda boydan boya, bilgisayar sağda (üstte VGA ekranı, altında aletler). `bottom` düzenleyiciyi,
+  // `side` aletleri açıp kapatır; `sideW` bilgisayar sütununun genişliği (bölücüyle ayarlanır)
+  const [lay, setLay] = useLayout("cpu16-masa", { side: true, bottom: true, bottomH: 0, sideTab: "durum" });
   const sideTab = (SIDE_TABS.some((t) => t.id === lay.sideTab) ? lay.sideTab : "durum") as SideTab;
-  // odak modunda düzenleyici ve yan panel gizli: VGA ekranı bütün alanı alır
+  // odak modunda düzenleyici ve aletler gizli: VGA ekranı bütün alanı alır
   const panel = usePaneller(lay);
 
   const redraw = () => setTick((t) => t + 1);
@@ -270,30 +327,49 @@ export function MachineBench({ switcher }: { switcher: ReactNode }) {
     setSpeed(v);
   };
 
-  /** Derler; hata varsa null. */
-  const compile = () => {
-    if (lang === "c") {
-      // cc16, BIOS hedefi: RAM'e 0x4000'dan yüklenir, giriş __reset (0x4000)
-      const file = `/${prog.endsWith(".c") ? prog : `${prog}.c`}`;
-      const b = buildProgram({ [file]: src }, [file], { lib: LIB, target: "bios" });
-      setErrors(b.errors.map((e) => ({ line: e.line, col: e.col || undefined, message: e.message })));
-      if (b.errors.length) {
-        setInfo(DERLEME_HATASI);
-        return null;
-      }
-      return { image: b.image, ranges: b.ranges, symbols: new Map([["main", 0x4000]]) } as unknown as ReturnType<typeof assemble>;
-    }
-    const res = assemble(src);
-    setErrors(res.errors);
-    if (res.errors.length) {
-      setInfo(DERLEME_HATASI);
+  /** Derler; hata varsa null. Başarılı derlemenin HEX'i ve listesi `derleme`de kalır (indirilebilir). */
+  const compile = (): Derleme | null => {
+    const ad = kaynakAdi(prog);
+    const basarisiz = (hatalar: Hata[], bilgi: IkiDil = DERLEME_HATASI) => {
+      setErrors(hatalar);
+      setDerleme(null);
+      setInfo({ ...bilgi, ton: "hata" });
       return null;
+    };
+    let res: Pick<ReturnType<typeof assemble>, "image" | "ranges" | "symbols" | "listing">;
+    let boyut: IkiDil;
+    if (ad.endsWith(".h")) {
+      return basarisiz([], { tr: "Başlık dosyası tek başına derlenmez: onu #include eden .c dosyasını seç.", en: "A header is not compiled on its own: pick the .c file that includes it." });
+    } else if (lang === "c") {
+      // cc16, BIOS hedefi: RAM'e 0x4000'dan yüklenir, giriş __reset (0x4000). Kullanıcının öbür dosyaları
+      // aynı dizinde görünür: #include "ad.h" onları bulur
+      const file = `/${uzantiDegistir(ad, ".c")}`;
+      const b = buildProgram({ ...derleyiciDosyalari(DEPO), [file]: src }, [file], { lib: LIB, target: "bios" });
+      if (b.errors.length) return basarisiz(b.errors.map((e) => ({ line: e.line, col: e.col || undefined, message: e.message, file: e.file && e.file !== file ? e.file.replace(/^\//, "") : undefined })));
+      res = { image: b.image, ranges: b.ranges, symbols: new Map([["main", 0x4000]]), listing: b.listing };
+      boyut = { tr: `RAM ${b.ramSize} bayt`, en: `RAM ${b.ramSize} bytes` };
+    } else {
+      const a = assemble(src);
+      if (a.errors.length) return basarisiz(a.errors);
+      if (!a.ranges.length) return basarisiz([], { tr: "Program boş.", en: "The program is empty." });
+      res = a;
+      boyut = { tr: `${a.symbols.size} sembol`, en: `${a.symbols.size} symbols` };
     }
-    if (!res.ranges.length) {
-      setInfo({ tr: "Program boş.", en: "The program is empty." });
-      return null;
-    }
-    return res;
+    setErrors([]);
+    const { hex, entry, size } = programHex(res);
+    const d: Derleme = {
+      hex, entry, size, liste: listeMetni(res.listing), imaj: { image: res.image, ranges: res.ranges },
+      ozet: { tr: `${size} bayt (0x${hex4(size)}), giriş 0x${hex4(entry)}, ${boyut.tr}`, en: `${size} bytes (0x${hex4(size)}), entry 0x${hex4(entry)}, ${boyut.en}` },
+    };
+    setDerleme(d);
+    return d;
+  };
+
+  /** Yalnız derler: makineye dokunmaz; hataları ya da çıktının özetini gösterir, HEX ve liste indirilebilir olur */
+  const build = () => {
+    if (busy) return;
+    const d = compile();
+    if (d) setInfo({ ton: "ok", tr: `Derlendi: ${d.ozet.tr}.`, en: `Built: ${d.ozet.en}.` });
   };
 
   /** Gerçek kartla aynı akış: reset → BIOS açılır → monitörde L/F → HEX kayıtları → (G). */
@@ -302,7 +378,7 @@ export function MachineBench({ switcher }: { switcher: ReactNode }) {
     sonDerlenen.current = `${lang}\0${src}`;
     const res = compile();
     if (!res) return;
-    const { hex, entry, size } = programHex(res);
+    const { hex, entry, size } = res;
     resetMachine();
     term.push(10);
     m.runUntil(() => tail.current === "> ", 4_000_000);
@@ -316,17 +392,22 @@ export function MachineBench({ switcher }: { switcher: ReactNode }) {
       mode,
       run: mode === "ram",
       dil,
-      onProgress: (d, n) => setBusy({ tr: `${what.tr} ${d}/${n}`, en: `${what.en} ${d}/${n}` }),
+      onProgress: (d, n) => {
+        setIlerleme(d / n);
+        setBusy({ tr: `${what.tr} ${d}/${n}`, en: `${what.en} ${d}/${n}` });
+      },
     });
     linkRef.current = null;
     setBusy(null);
+    setIlerleme(null);
     if (!r.ok) {
-      setInfo({ tr: `Yükleme başarısız: ${r.message}`, en: `Load failed: ${r.message}` });
+      setInfo({ ton: "hata", tr: `Yükleme başarısız: ${r.message}`, en: `Load failed: ${r.message}` });
       return;
     }
     const e = hex4(entry);
     if (mode === "ram") {
       setInfo({
+        ton: "ok",
         tr: `${size} bayt (0x${hex4(size)}), ${r.records} HEX kaydı UART'tan yüklendi; G ${e} ile çalıştırıldı. BIOS: "${r.message}".`,
         en: `Loaded ${size} bytes (0x${hex4(size)}) as ${r.records} HEX records over UART and started with G ${e}. BIOS: "${r.message}".`,
       });
@@ -337,11 +418,13 @@ export function MachineBench({ switcher }: { switcher: ReactNode }) {
       const cmd = `B ${w} ${w}\rG ${e}\r`;
       setFlashRun(cmd);
       setInfo({
+        ton: "ok",
         tr: `EEPROM'a yazıldı (${size} bayt, EEPROM ofseti = CPU adresi). Çalıştırmak için monitörde: B ${w} ${w} (pencere ${w} → EEPROM bank ${w}), sonra G ${e}.`,
         en: `Written to EEPROM (${size} bytes, EEPROM offset = CPU address). To run it, type in the monitor: B ${w} ${w} (window ${w} → EEPROM bank ${w}), then G ${e}.`,
       });
     } else {
       setInfo({
+        ton: "hata",
         tr: `EEPROM 32 KB'tır (bank 0 BIOS'un, bank 1 programların): EEPROM'dan çalıştırılacak program 0x4000–0x7FFF'e yerleştirilmeli.`,
         en: `The EEPROM is 32 KB (bank 0 holds the BIOS, bank 1 holds programs): a program that runs from EEPROM must sit at 0x4000–0x7FFF.`,
       });
@@ -353,34 +436,39 @@ export function MachineBench({ switcher }: { switcher: ReactNode }) {
     sonDerlenen.current = `${lang}\0${src}`;
     const res = compile();
     if (!res) return;
-    const { entry } = programHex(res);
+    const { entry } = res;
     resetMachine();
     term.push(10);
     setFlashRun(null);
-    const r = hizliYukle(m, res, entry, () => tail.current === "> ");
+    const r = hizliYukle(m, res.imaj, entry, () => tail.current === "> ");
     if (!r.ok) {
       setInfo(
         r.neden === "aralik"
-          ? { tr: "Canlı mod programı RAM'e (0x4000–0xBFFF) yazar; bu program o aralığın dışında.", en: "Live mode writes the program into RAM (0x4000–0xBFFF); this program lies outside that range." }
-          : { tr: "Canlı yükleme: BIOS istemi gelmedi.", en: "Live load: the BIOS prompt did not appear." },
+          ? { ton: "hata", tr: "Canlı mod programı RAM'e (0x4000–0xBFFF) yazar; bu program o aralığın dışında.", en: "Live mode writes the program into RAM (0x4000–0xBFFF); this program lies outside that range." }
+          : { ton: "hata", tr: "Canlı yükleme: BIOS istemi gelmedi.", en: "Live load: the BIOS prompt did not appear." },
       );
       return;
     }
     start();
     setInfo({
+      ton: "ok",
       tr: `Canlı: ${r.size} bayt RAM'e yazıldı, G ${hex4(entry)} ile çalıştırıldı. Gerçek karttaki gibi UART'tan yüklemek için Ctrl+Enter.`,
       en: `Live: wrote ${r.size} bytes into RAM and started with G ${hex4(entry)}. To load over UART as on the real board, press Ctrl+Enter.`,
     });
   };
   const liveRef = useRef(liveLoad);
-  liveRef.current = liveLoad;
+  liveRef.current = () => {
+    liveLoad();
+    if (kayitHatasi.current) setInfo(DEPO_DOLU);
+  };
   const anahtar = `${lang}\0${src}`;
+  const baslik = kaynakAdi(prog).endsWith(".h");
   sonDerlenen.current ??= anahtar;
   useEffect(() => {
-    if (!canliDerlenmeli(canli, !!busy, anahtar, sonDerlenen.current)) return;
+    if (!canliDerlenmeli(canli, !!busy, anahtar, sonDerlenen.current, baslik)) return;
     const id = setTimeout(() => liveRef.current(), CANLI_BEKLEME_MS);
     return () => clearTimeout(id);
-  }, [anahtar, canli, busy]);
+  }, [anahtar, canli, busy, baslik]);
   const toggleCanli = () => {
     canliYaz("cpu16", !canli);
     setCanli(!canli);
@@ -397,7 +485,7 @@ export function MachineBench({ switcher }: { switcher: ReactNode }) {
     if (busy) return;
     const res = compile();
     if (!res) return;
-    const { hex } = programHex(res);
+    const { hex } = res;
     let link: WebSerialLink | null = null;
     try {
       link = await WebSerialLink.open(baud);
@@ -411,19 +499,23 @@ export function MachineBench({ switcher }: { switcher: ReactNode }) {
         run: true,
         timeoutMs: 3000,
         dil,
-        onProgress: (d, n) => setBusy({ tr: `Karta gönderiliyor ${d}/${n}`, en: `Sending to the board ${d}/${n}` }),
+        onProgress: (d, n) => {
+          setIlerleme(d / n);
+          setBusy({ tr: `Karta gönderiliyor ${d}/${n}`, en: `Sending to the board ${d}/${n}` });
+        },
       });
       setInfo(
         r.ok
-          ? { tr: `Kart: ${r.message}; G ile çalıştırıldı.`, en: `Board: ${r.message}; started with G.` }
-          : { tr: `Kart: yükleme başarısız: ${r.message}`, en: `Board: load failed: ${r.message}` },
+          ? { ton: "ok", tr: `Kart: ${r.message}; G ile çalıştırıldı.`, en: `Board: ${r.message}; started with G.` }
+          : { ton: "hata", tr: `Kart: yükleme başarısız: ${r.message}`, en: `Board: load failed: ${r.message}` },
       );
     } catch (e) {
       const msg = `Web Serial: ${(e as Error).message}`;
-      setInfo({ tr: msg, en: msg });
+      setInfo({ ton: "hata", tr: msg, en: msg });
     } finally {
       await link?.close();
       setBusy(null);
+      setIlerleme(null);
     }
   };
 
@@ -469,34 +561,93 @@ export function MachineBench({ switcher }: { switcher: ReactNode }) {
 
   const pick = (name: string) => {
     const text = kayitliKaynak(name);
+    kayitHatasi.current = false;
     setProg(name);
     setSrc(text);
-    langManual.current = false;
-    setLang(dilBul(text) ?? ornekDili(name));
+    try {
+      localStorage.setItem(SON_PROGRAM, name);
+    } catch {
+      /* depolama kapalı: seçim yalnız bu oturumda */
+    }
+    const d = progDili(name, text);
+    sonProg.current[d] = name;
+    setLang(d);
     setErrors([]);
+    setDerleme(null);
+    setSilOnay(false);
   };
   const edit = (text: string) => {
     setSrc(text);
-    kaynakKaydet(prog, text);
-    if (!langManual.current) setLang((l) => dilBul(text) ?? l);
+    setDerleme(null);
+    kayitHatasi.current = !kaynakKaydet(prog, text);
+    if (kayitHatasi.current) setInfo(DEPO_DOLU);
+    // başlık değişti: onu #include eden kaynağa dönünce, kendi metni aynı kalsa da canlı mod yeniden derlesin
+    if (baslik) sonDerlenen.current = "";
+    // örneğin üstüne başka dilde kod yapıştırılırsa dil içerikten anlaşılır; kendi dosyasında uzantı belirler
+    if (!kendiMi(prog)) setLang((l) => dilBul(text) ?? l);
   };
+  /**
+   * Dil düğmesi öbür dildeki programa geçer: o dilde en son açılan program, yoksa boş şablon (yeni.c /
+   * yeni.s). Düzenleyicideki metni başka dilde derlemeye çalışmaz: içerik her zaman seçili dildedir.
+   */
   const chooseLang = (l: Dil) => {
-    // kaynak öbür dildeyse o dilin ilk örneği açılır: assembly metni C diye derlenmesin. Düzenlemeler
-    // kaybolmaz: her örneğin metni tarayıcıda ayrı saklanır (kaynakKaydet), geri seçince döner.
-    if ((dilBul(src) ?? ornekDili(prog)) !== l) {
-      const ilk = ORDER.find((n) => ornekDili(n) === l);
-      if (ilk) {
-        pick(ilk);
-        return;
-      }
-    }
-    langManual.current = true;
-    setLang(l);
-    setErrors([]);
+    if (l === lang) return;
+    const son = sonProg.current[l];
+    const duruyor = son !== undefined && son !== prog && (!kendiMi(son) || dosyalar.includes(kendiAdi(son)));
+    pick(duruyor ? son : l === "c" ? "yeni.c" : "yeni");
   };
   const restoreExample = () => {
     kaynakKaydet(prog, EXAMPLES[prog]);
     pick(prog);
+  };
+
+  // ---- kendi dosyaların: yeni, kopya, bilgisayardan aç, sil, indir (saklama ve ad kuralı dosyalar.ts'te)
+  const kendi = kendiMi(prog);
+  /** Yeni dosyanın uzantısı yazılmamışsa: düzenleyicideki dile göre (başlık dosyasında .h) */
+  const varsayilanUzanti: Uzanti = prog.endsWith(".h") ? ".h" : lang === "c" ? ".c" : ".s";
+  const adayAd = yeniAd.trim() ? dosyaAdiDuzelt(yeniAd, varsayilanUzanti) : bosAd(dosyalar, varsayilanUzanti);
+  const adHatasi = adayAd === null
+    ? t(
+        `Bu ad kullanılamaz: harf, rakam, - ve _ (en çok ${AD_SINIRI} karakter); uzantı .c, .s ya da .h.`,
+        `This name cannot be used: letters, digits, - and _ (at most ${AD_SINIRI} characters); the extension is .c, .s or .h.`,
+      )
+    : dosyalar.includes(adayAd) ? t(`${adayAd} zaten var.`, `${adayAd} already exists.`) : null;
+  /** `icerik` verilmezse uzantının boş şablonu */
+  const dosyaOlustur = (icerik?: string) => {
+    if (adayAd === null || adHatasi) return;
+    const uzanti = adayAd.slice(adayAd.lastIndexOf(".")) as Uzanti;
+    if (!dosyaYaz(DEPO, adayAd, icerik ?? SABLON[uzanti])) {
+      setInfo(DEPO_DOLU);
+      return;
+    }
+    setDosyalar(dosyaListesi(DEPO));
+    setYeniAd("");
+    pick(KENDI + adayAd);
+    setInfo({ tr: `${adayAd} oluşturuldu; bu tarayıcıda saklanır.`, en: `Created ${adayAd}; it is stored in this browser.` });
+  };
+  /** Bilgisayardaki dosyaları dosyalarına ekler; aynı adda dosya varsa üstüne yazmaz */
+  const dosyalariAc = async (liste: FileList | null) => {
+    const eklenen: string[] = [];
+    const atlanan: string[] = [];
+    for (const f of Array.from(liste ?? [])) {
+      const ad = dosyaAdiDuzelt(f.name, ".c");
+      if (ad === null || dosyaListesi(DEPO).includes(ad) || !dosyaYaz(DEPO, ad, (await f.text()).replace(/\r\n?/g, "\n"))) atlanan.push(f.name);
+      else eklenen.push(ad);
+    }
+    setDosyalar(dosyaListesi(DEPO));
+    if (eklenen.length) pick(KENDI + eklenen[0]);
+    const atl = atlanan.join(", ");
+    setInfo({
+      tr: `${eklenen.length} dosya eklendi${atlanan.length ? `; atlanan (ad kullanılamıyor, zaten var ya da depo dolu): ${atl}` : ""}.`,
+      en: `Added ${eklenen.length} file(s)${atlanan.length ? `; skipped (unusable name, already exists or storage full): ${atl}` : ""}.`,
+    });
+  };
+  const dosyayiSil = () => {
+    const ad = kendiAdi(prog);
+    dosyaSil(DEPO, ad);
+    setDosyalar(dosyaListesi(DEPO));
+    pick(ORDER[0]);
+    setInfo({ tr: `${ad} silindi.`, en: `Deleted ${ad}.` });
   };
 
   // ---- klavye: VGA ekranı odaktayken tuşlar PS/2 set 2 kodlarına çevrilir
@@ -577,13 +728,15 @@ export function MachineBench({ switcher }: { switcher: ReactNode }) {
   const seconds = m.cycles / CPU_HZ;
   const shortcuts: Shortcut[] = [
     { keys: "Ctrl+Enter", what: t("Düzenleyicide: derleyip RAM'e yükler ve çalıştırır", "In the editor: compile, load into RAM and run") },
+    { keys: "Tab", what: t("Düzenleyicide: girinti yazar. Esc, sonra Tab düzenleyiciden çıkar", "In the editor: indents. Esc, then Tab leaves the editor") },
+    { keys: "Ctrl+B", what: t("Düzenleyicide: yalnız derler (hatalar, boyut, HEX ve liste)", "In the editor: build only (errors, size, HEX and listing)") },
     { keys: t("Ekrana tıkla", "Click the screen"), what: t("Klavye PS/2 olarak karta gider (ABD düzeni)", "The keyboard goes to the board as PS/2 (US layout)") },
     { keys: t("Terminale tıkla", "Click the terminal"), what: t("Tuşlar UART'tan monitöre gider", "Keys go to the monitor over UART") },
   ];
   const sideTabs: TabDef<SideTab>[] = SIDE_TABS.map((x) => ({ id: x.id, label: sec(x.label, dil), title: sec(x.title, dil) }));
 
   return (
-    <div className="bench bench-m shell" data-side={panel.side ? "open" : "closed"} style={duzenStili(lay, "--editor-h")}>
+    <div className="bench bench-m shell" data-side={panel.side ? "open" : "closed"} data-kod={panel.bottom ? "acik" : "kapali"} style={duzenStili(lay)}>
       <AppHeader
         mode="cpu16"
         context={t("CPU16 · anakart + BIOS", "CPU16 · motherboard + BIOS")}
@@ -620,14 +773,219 @@ export function MachineBench({ switcher }: { switcher: ReactNode }) {
           {switcher}
         </Group>
         <Group label={t("Paneller", "Panels")} className="tb-end">
-          <PanelToggle which="bottom" open={lay.bottom} onToggle={() => setLay({ bottom: !lay.bottom })} ad={t("Program düzenleyicisi", "Program editor")} />
-          <PanelToggle which="side" open={lay.side} onToggle={() => setLay({ side: !lay.side })} />
+          <PanelToggle which="sol" open={lay.bottom} onToggle={() => setLay({ bottom: !lay.bottom })} ad={t("Program düzenleyicisi", "Program editor")} />
+          <PanelToggle which="side" open={lay.side} onToggle={() => setLay({ side: !lay.side })} ad={t("Aletler (register'lar, terminal, bellek)", "Instruments (registers, terminal, memory)")} />
           <OdakDugmesi />
         </Group>
       </div>
 
       <div className="workspace">
-        <section className="bench-main">
+        <section className="bench-kod" hidden={!panel.bottom} aria-label={t("Program düzenleyicisi", "Program editor")}>
+          <div className="bench-src panel">
+            <div className="panel-head">
+              <h2 className="sr-only">Program</h2>
+              <div className="seg" role="group" aria-label={t("Dil", "Language")}>
+                <button className={lang === "asm" ? "on" : ""} aria-pressed={lang === "asm"} onClick={() => chooseLang("asm")} title={t("En son açtığın assembly programına geçer (as16 ile derlenir)", "Opens the assembly program you last used (assembled with as16)")}>Assembly</button>
+                <button className={lang === "c" ? "on" : ""} aria-pressed={lang === "c"} onClick={() => chooseLang("c")} title={t("En son açtığın C programına geçer (cc16 ile derlenir, BIOS üzerinde 0x4000'dan çalışır)", "Opens the C program you last used (compiled with cc16, runs on the BIOS from 0x4000)")}>C</button>
+              </div>
+              <select value={prog} onChange={(e) => pick(e.target.value)} aria-label={t("Örnek program", "Example program")}>
+                <optgroup label="Assembly">
+                  {ORDER.filter((n) => ornekDili(n) === "asm").map((n) => <option key={n} value={n}>{LABELS[n] ? sec(LABELS[n], dil) : n}</option>)}
+                </optgroup>
+                <optgroup label="C">
+                  {ORDER.filter((n) => ornekDili(n) === "c").map((n) => <option key={n} value={n}>{LABELS[n] ? sec(LABELS[n], dil) : n}</option>)}
+                </optgroup>
+                {dosyalar.length > 0 && (
+                  <optgroup label={t("Dosyalarım", "My files")}>
+                    {dosyalar.map((ad) => <option key={ad} value={KENDI + ad}>{ad}</option>)}
+                  </optgroup>
+                )}
+              </select>
+              <Menu label={t("Dosya", "File")} title={t("Kendi dosyaların: yeni, kopya, bilgisayardan aç, indir, sil", "Your own files: new, copy, open from disk, download, delete")}>
+                <div className="menu-col">
+                  <p className="menu-baslik">{t("Yeni dosya", "New file")}</p>
+                  <label className="field">
+                    <span>{t("Ad (boş bırakırsan sıradaki ad verilir)", "Name (leave empty for the next free name)")}</span>
+                    <input className="mono" value={yeniAd} onChange={(e) => setYeniAd(e.target.value)} placeholder={bosAd(dosyalar, varsayilanUzanti)} aria-label={t("Yeni dosyanın adı", "New file name")} spellCheck={false} />
+                  </label>
+                  <p className="muted small" role="status">{adHatasi ?? t(`Oluşturulacak: ${adayAd}`, `Will create: ${adayAd}`)}</p>
+                  <button data-kapat onClick={() => dosyaOlustur()} disabled={!!adHatasi} title={t("Boş şablonla başlar", "Starts from the empty template")}>
+                    {t("Yeni dosya oluştur", "Create new file")}
+                  </button>
+                  <button data-kapat onClick={() => dosyaOlustur(src)} disabled={!!adHatasi} title={t("Düzenleyicideki programı bu adla dosyalarına kaydeder", "Saves the program in the editor to your files under this name")}>
+                    {t("Bu programın kopyasını kaydet", "Save a copy of this program")}
+                  </button>
+                  <button onClick={() => dosyaSec.current?.click()} title={t(".c, .s ve .h dosyalarını dosyalarına ekler", "Adds .c, .s and .h files to your files")}>
+                    {t("Bilgisayardan aç…", "Open from disk…")}
+                  </button>
+                  <input ref={dosyaSec} type="file" accept=".c,.s,.h" multiple hidden onChange={(e) => { void dosyalariAc(e.target.files); e.target.value = ""; }} />
+                  <p className="menu-baslik">{kaynakAdi(prog)}</p>
+                  <button data-kapat onClick={() => indir(kaynakAdi(prog), src)}>{t("Kaynağı indir", "Download source")}</button>
+                  {!kendi && src !== EXAMPLES[prog] && (
+                    <button data-kapat onClick={restoreExample} title={t("Değişiklikleri at, örneğin aslına dön", "Discard your changes and go back to the original example")}>
+                      {t("Örneğin aslına dön", "Restore the original example")}
+                    </button>
+                  )}
+                  {kendi && !silOnay && <button onClick={() => setSilOnay(true)}>{t("Sil…", "Delete…")}</button>}
+                  {kendi && silOnay && (
+                    <div className="row">
+                      <button data-kapat onClick={dosyayiSil}>{t("Evet, sil", "Yes, delete")}</button>
+                      <button onClick={() => setSilOnay(false)}>{t("Vazgeç", "Cancel")}</button>
+                    </div>
+                  )}
+                  <p className="muted small">
+                    {t(
+                      "Dosyaların bu tarayıcıda saklanır; yedeği için kaynağı indir. C dosyaların kendi .h dosyalarını #include \"ad.h\" ile kullanabilir.",
+                      "Your files are stored in this browser; download the source to keep a backup. Your C files can use your own .h files with #include \"name.h\".",
+                    )}
+                  </p>
+                </div>
+              </Menu>
+              <span className="grow" />
+              <button onClick={build} disabled={!!busy} aria-label={t("Derle", "Build")} title={t("Yalnız derler, makineye dokunmaz: hatalar ya da boyut; HEX ve liste indirilebilir olur (Ctrl+B)", "Builds only, without touching the machine: errors or size; the HEX and listing become downloadable (Ctrl+B)")}>
+                <Simge ad="derle" /><span className="dar-gizle">{t("Derle", "Build")}</span>
+              </button>
+              <button
+                className={`canli-dugme${canli ? " on" : ""}`}
+                aria-pressed={canli}
+                onClick={toggleCanli}
+                title={t(
+                  "Canlı mod: yazmayı bırakınca derler; hata yoksa programı RAM'e yazıp çalıştırır",
+                  "Live mode: compiles when you stop typing; if there are no errors, writes the program into RAM and runs it",
+                )}
+              >
+                <span className="canli-isik" aria-hidden="true" />
+                {t("Canlı", "Live")}
+              </button>
+              <button className="primary" onClick={() => void upload("ram")} disabled={!!busy} aria-label={t("Derle ve RAM'e yükle", "Compile and load into RAM")} title={t("Derle ve RAM'e yükle (Ctrl+Enter)", "Compile and load into RAM (Ctrl+Enter)")}>
+                <Simge ad="yukle" />
+                <span className="dar-gizle">{t("Derle ve RAM'e yükle", "Compile and load into RAM")}</span>
+                <span className="dar-goster">{t("RAM'e yükle", "Load into RAM")}</span>
+              </button>
+            </div>
+            <div className="kod-ilerleme" aria-hidden="true" style={{ transform: `scaleX(${ilerleme ?? 0})` }} />
+            <KodAlani
+              ref={editorRef}
+              id="cpu16-msrc"
+              value={src}
+              dil={lang}
+              satirNo
+              hataliSatirlar={errors.filter((e) => !e.file).map((e) => e.line)}
+              aria-label={lang === "c" ? t("C kaynak kodu", "C source code") : t("Assembly kaynak kodu", "Assembly source code")}
+              onChange={(e) => edit(e.target.value)}
+              onKeyDown={(e) => {
+                if (!(e.ctrlKey || e.metaKey)) return;
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  void upload("ram");
+                } else if (e.key.toLowerCase() === "b") {
+                  e.preventDefault();
+                  build();
+                }
+              }}
+            />
+            {errors.length > 0 && (
+              <ol className="bench-errors">
+                {errors.map((e, i) => {
+                  const konum = t(`satır ${e.line}${e.col ? `, ${e.col}. sütun` : ""}`, `line ${e.line}${e.col ? `, column ${e.col}` : ""}`);
+                  return (
+                    <li key={i}>
+                      {/* başka dosyadaki (#include edilen) hatanın satırına gidilemez: dosya adıyla yazılır */}
+                      {e.file ? `${e.file}, ${konum}` : <button className="link" onClick={() => satiraGit(editorRef.current, e.line, e.col)} title={t("Satıra git", "Go to the line")}>{konum}</button>}
+                      {": "}{e.message}
+                    </li>
+                  );
+                })}
+              </ol>
+            )}
+            <div className="panel-foot">
+              <p className={info.ton ? `info ${info.ton}` : "info"} role="status">
+                {sec(info, dil)}
+                {derleme && (
+                  <>
+                    <button className="link" onClick={() => indir(uzantiDegistir(kaynakAdi(prog), ".hex"), derleme.hex)} title={t("Intel HEX: BIOS önyükleyicisinin (L / F komutu) ve programlayıcının okuduğu biçim", "Intel HEX: the format the BIOS loader (L / F command) and the programmer read")}>
+                      {t("HEX indir", "Download HEX")}
+                    </button>
+                    <button className="link" onClick={() => indir(uzantiDegistir(kaynakAdi(prog), ".lst"), derleme.liste)} title={t("Liste: her satırın adresi ve baytları (gerçek kartta hata ararken adres ↔ kaynak)", "Listing: the address and bytes of every line (address ↔ source when debugging the real board)")}>
+                      {t("Liste indir", "Download listing")}
+                    </button>
+                  </>
+                )}
+              </p>
+              <div className="foot-islem">
+                <button
+                  onClick={() => void upload("flash")}
+                  disabled={!!busy}
+                  title={t(
+                    "F komutu: 28C256 EEPROM'a korumalı sayfa yazmasıyla yazar (yalnız bank 1, 0x4000–0x7FFF; bank 0 BIOS'un)",
+                    "F command: writes to the 28C256 EEPROM with protected page writes (bank 1 only, 0x4000–0x7FFF; bank 0 holds the BIOS)",
+                  )}
+                >
+                  {t("EEPROM'a yaz", "Write to EEPROM")}
+                </button>
+                {flashRun && <button onClick={runFromFlash} disabled={!!busy}>{t("EEPROM'dan çalıştır", "Run from EEPROM")}</button>}
+                <Menu label={t("Gerçek kart", "Real board")} title={t("Web Serial ile gerçek karta yükleme ve kart testi", "Load and test the real board over Web Serial")} align="end" placement="up" keepMounted>
+                  <div className="menu-col">
+                    <button
+                      onClick={() => void sendToBoard()}
+                      disabled={!serialOk || !!busy}
+                      title={
+                        serialOk
+                          ? t("Gerçek karta USB-UART üzerinden HEX gönder (L, sonra G)", "Send the HEX to the real board over USB-UART (L, then G)")
+                          : t("Bu tarayıcıda Web Serial yok: Chrome ya da Edge (masaüstü), https ya da localhost gerekir", "This browser has no Web Serial: you need desktop Chrome or Edge, on https or localhost")
+                      }
+                    >
+                      {t("Karta gönder (Web Serial)", "Send to board (Web Serial)")}
+                    </button>
+                    <button
+                      onClick={() => void boardTest("kart")}
+                      disabled={!serialOk || !!busy}
+                      title={t(
+                        "cpu16/bios/testler'deki 4 programı karta yükler, çıktılarını simülatörünkiyle karşılaştırır (CPU, bellek, önbellek, G/Ç ve video)",
+                        "Loads the 4 programs in cpu16/bios/testler onto the board and compares their output with the simulator's (CPU, memory, cache, I/O and video)",
+                      )}
+                    >
+                      {t("Kart testi (Web Serial)", "Board test (Web Serial)")}
+                    </button>
+                    <button onClick={() => void boardTest("sim")} disabled={!!busy} title={t("Aynı testi bu tezgâhtaki simüle karta karşı çalıştır", "Run the same test against the simulated board in this workbench")}>
+                      {t("Kart testini simülatörde dene", "Try the board test in the simulator")}
+                    </button>
+                    <label className="field">
+                      <span>{t("Kartın UART hızı", "Board UART speed")}</span>
+                      <select value={baud} onChange={(e) => setBaud(Number(e.target.value))} aria-label={t("Kartın UART hızı (baud)", "Board UART speed (baud)")}>
+                        <option value={115200}>{t("115 200 baud (CPU 4 MHz)", "115,200 baud (CPU 4 MHz)")}</option>
+                        <option value={57600}>{t("57 600 baud (CPU 2 MHz)", "57,600 baud (CPU 2 MHz)")}</option>
+                        <option value={28800}>{t("28 800 baud (CPU 1 MHz, ilk kurulum)", "28,800 baud (CPU 1 MHz, first build)")}</option>
+                      </select>
+                    </label>
+                    <p className="muted small">
+                      {serialOk
+                        ? t(
+                            "Yükleme gerçek karttaki gibi çalışır: reset, BIOS açılır, program monitöre UART'tan Intel HEX olarak gider (bkz. cpu16/docs/bios.md).",
+                            "Loading works as on the real board: reset, the BIOS starts, and the program goes to the monitor over UART as Intel HEX (see cpu16/docs/bios.md).",
+                          )
+                        : t(
+                            "Bu tarayıcıda Web Serial yok (Chrome / Edge masaüstü, https ya da localhost gerekir). Kart yine de CLI ile yüklenebilir.",
+                            "This browser has no Web Serial (it needs desktop Chrome / Edge, on https or localhost). You can still load the board from the CLI.",
+                          )}
+                    </p>
+                  </div>
+                </Menu>
+              </div>
+            </div>
+            {testOut && <pre className="bench-uart" aria-label={t("Kart testi sonucu", "Board test result")}>{testOut}</pre>}
+            {boardTerm.text && (
+              <>
+                <h3>{t("Kart (Web Serial)", "Board (Web Serial)")}</h3>
+                <pre className="bench-uart">{boardTerm.text}</pre>
+              </>
+            )}
+          </div>
+        </section>
+
+        {panel.bottom && <Splitter yon="dikey" value={lay.sideW ?? 0} onChange={(w) => setLay({ sideW: w })} min={360} reserve={380} label={t("Bilgisayar sütununun genişliği", "Width of the computer column")} />}
+        {/* bilgisayar: üstte VGA ekranı, altında aletler (register'lar, terminal, bellek) */}
+        <div className="makine">
           <div className="monitor">
             <div className={`vga${focused ? " focused" : ""}`}>
               <canvas
@@ -645,250 +1003,117 @@ export function MachineBench({ switcher }: { switcher: ReactNode }) {
             </div>
           </div>
           <pre id="cpu16-screen-text" className="sr-only">{m.renderText()}</pre>
+          {panel.side && (
+            <aside className="bench-panel side" aria-label={t("Makine durumu", "Machine state")}>
+              <Tabs tabs={sideTabs} value={sideTab} onChange={(s) => setLay({ sideTab: s })} label={t("Yan panel", "Side panel")} />
+              <div className="side-body" role="tabpanel" hidden={sideTab !== "durum"}>
+                <Section title={t("Register'lar", "Registers")} actions={!running && <span className="hint-text">{t("sarı: son adımda değişen", "yellow: changed in the last step")}</span>}>
+                  <div className="kahraman">
+                    <span className="k-ad">PC</span>
+                    <span className="k-deger">{hex4(cpu.pc)}</span>
+                    <span className="k-ek">{trace.find((t) => t.cur)?.text ?? ""}</span>
+                  </div>
+                  <div className="bench-regs">
+                    {REG_NAMES.map((n, i) => [n, cpu.regs[i], cpu.regs[i] !== prevRegs.current[i]] as const).map(([n, v, ch]) => (
+                      <div key={n} className={ch && !running ? "changed" : ""}>
+                        <b>{n}<i>{v > 32767 ? v - 65536 : v}</i></b>
+                        <span>{hex4(v)}</span>
+                        <span className="leds" aria-hidden="true">{Array.from({ length: 16 }, (_, k) => <i key={k} className={(v >> (15 - k)) & 1 ? "on" : ""} />)}</span>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="pins" aria-label={t("Bayraklar", "Flags")}>
+                    {(["n", "z", "c", "v", "i"] as const).map((f) => <Bayrak key={f} ad={f} on={cpu[f]} />)}
+                    {cpu.irq && <span className="pin on">IRQ</span>}
+                  </div>
+                </Section>
 
-          {panel.bottom && (
-            <Splitter value={lay.bottomH} onChange={(h) => setLay({ bottomH: h })} min={220} reserve={180} label={t("Program düzenleyicisinin yüksekliği", "Program editor height")} />
-          )}
-
-          <div className="bench-src panel" hidden={!panel.bottom}>
-            <div className="panel-head">
-              <h2>Program</h2>
-              <select value={prog} onChange={(e) => pick(e.target.value)} aria-label={t("Örnek program", "Example program")}>
-                <optgroup label="Assembly">
-                  {ORDER.filter((n) => ornekDili(n) === "asm").map((n) => <option key={n} value={n}>{LABELS[n] ? sec(LABELS[n], dil) : n}</option>)}
-                </optgroup>
-                <optgroup label="C">
-                  {ORDER.filter((n) => ornekDili(n) === "c").map((n) => <option key={n} value={n}>{LABELS[n] ? sec(LABELS[n], dil) : n}</option>)}
-                </optgroup>
-              </select>
-              <div className="seg" role="group" aria-label={t("Dil", "Language")}>
-                <button className={lang === "asm" ? "on" : ""} aria-pressed={lang === "asm"} onClick={() => chooseLang("asm")} title={t("as16 ile derlenir", "Assembled with as16")}>Assembly</button>
-                <button className={lang === "c" ? "on" : ""} aria-pressed={lang === "c"} onClick={() => chooseLang("c")} title={t("cc16 C derleyicisiyle derlenir; BIOS üzerinde 0x4000'dan çalışır", "Compiled with the cc16 C compiler; runs on the BIOS from 0x4000")}>C</button>
-              </div>
-              <span className="hint-text grow">
-                {src !== EXAMPLES[prog] && (
-                  <button className="link" onClick={restoreExample} title={t("Değişiklikleri at, örneğin aslına dön", "Discard your changes and go back to the original example")}>
-                    {t("örneğe dön", "restore example")}
-                  </button>
-                )}
-              </span>
-              <button
-                className={`canli-dugme${canli ? " on" : ""}`}
-                aria-pressed={canli}
-                onClick={toggleCanli}
-                title={t(
-                  "Canlı mod: yazmayı bırakınca derler; hata yoksa programı RAM'e yazıp çalıştırır",
-                  "Live mode: compiles when you stop typing; if there are no errors, writes the program into RAM and runs it",
-                )}
-              >
-                <span className="canli-isik" aria-hidden="true" />
-                {t("Canlı", "Live")}
-              </button>
-              <button className="primary" onClick={() => void upload("ram")} disabled={!!busy} title="Ctrl+Enter"><Simge ad="yukle" />{t("Derle ve RAM'e yükle", "Compile and load into RAM")}</button>
-              <button
-                onClick={() => void upload("flash")}
-                disabled={!!busy}
-                title={t(
-                  "F komutu: 28C256 EEPROM'a korumalı sayfa yazmasıyla yazar (yalnız bank 1, 0x4000–0x7FFF; bank 0 BIOS'un)",
-                  "F command: writes to the 28C256 EEPROM with protected page writes (bank 1 only, 0x4000–0x7FFF; bank 0 holds the BIOS)",
-                )}
-              >
-                {t("EEPROM'a yaz", "Write to EEPROM")}
-              </button>
-              {flashRun && <button onClick={runFromFlash} disabled={!!busy}>{t("EEPROM'dan çalıştır", "Run from EEPROM")}</button>}
-              <Menu label={t("Gerçek kart", "Real board")} title={t("Web Serial ile gerçek karta yükleme ve kart testi", "Load and test the real board over Web Serial")} align="end" keepMounted>
-                <div className="menu-col">
-                  <button
-                    onClick={() => void sendToBoard()}
-                    disabled={!serialOk || !!busy}
-                    title={
-                      serialOk
-                        ? t("Gerçek karta USB-UART üzerinden HEX gönder (L, sonra G)", "Send the HEX to the real board over USB-UART (L, then G)")
-                        : t("Bu tarayıcıda Web Serial yok: Chrome ya da Edge (masaüstü), https ya da localhost gerekir", "This browser has no Web Serial: you need desktop Chrome or Edge, on https or localhost")
-                    }
-                  >
-                    {t("Karta gönder (Web Serial)", "Send to board (Web Serial)")}
-                  </button>
-                  <button
-                    onClick={() => void boardTest("kart")}
-                    disabled={!serialOk || !!busy}
-                    title={t(
-                      "cpu16/bios/testler'deki 4 programı karta yükler, çıktılarını simülatörünkiyle karşılaştırır (CPU, bellek, önbellek, G/Ç ve video)",
-                      "Loads the 4 programs in cpu16/bios/testler onto the board and compares their output with the simulator's (CPU, memory, cache, I/O and video)",
-                    )}
-                  >
-                    {t("Kart testi (Web Serial)", "Board test (Web Serial)")}
-                  </button>
-                  <button onClick={() => void boardTest("sim")} disabled={!!busy} title={t("Aynı testi bu tezgâhtaki simüle karta karşı çalıştır", "Run the same test against the simulated board in this workbench")}>
-                    {t("Kart testini simülatörde dene", "Try the board test in the simulator")}
-                  </button>
-                  <label className="field">
-                    <span>{t("Kartın UART hızı", "Board UART speed")}</span>
-                    <select value={baud} onChange={(e) => setBaud(Number(e.target.value))} aria-label={t("Kartın UART hızı (baud)", "Board UART speed (baud)")}>
-                      <option value={115200}>{t("115 200 baud (CPU 4 MHz)", "115,200 baud (CPU 4 MHz)")}</option>
-                      <option value={57600}>{t("57 600 baud (CPU 2 MHz)", "57,600 baud (CPU 2 MHz)")}</option>
-                      <option value={28800}>{t("28 800 baud (CPU 1 MHz, ilk kurulum)", "28,800 baud (CPU 1 MHz, first build)")}</option>
-                    </select>
-                  </label>
-                  <p className="muted small">
-                    {serialOk
-                      ? t(
-                          "Yükleme gerçek karttaki gibi çalışır: reset, BIOS açılır, program monitöre UART'tan Intel HEX olarak gider (bkz. cpu16/docs/bios.md).",
-                          "Loading works as on the real board: reset, the BIOS starts, and the program goes to the monitor over UART as Intel HEX (see cpu16/docs/bios.md).",
-                        )
-                      : t(
-                          "Bu tarayıcıda Web Serial yok (Chrome / Edge masaüstü, https ya da localhost gerekir). Kart yine de CLI ile yüklenebilir.",
-                          "This browser has no Web Serial (it needs desktop Chrome / Edge, on https or localhost). You can still load the board from the CLI.",
-                        )}
-                  </p>
-                </div>
-              </Menu>
-            </div>
-            <KodAlani
-              id="cpu16-msrc"
-              value={src}
-              dil={lang}
-              hataliSatirlar={errors.map((e) => e.line)}
-              aria-label={lang === "c" ? t("C kaynak kodu", "C source code") : t("Assembly kaynak kodu", "Assembly source code")}
-              onChange={(e) => edit(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
-                  e.preventDefault();
-                  void upload("ram");
-                }
-              }}
-            />
-            {errors.length > 0 && (
-              <ol className="bench-errors">
-                {errors.map((e, i) => (
-                  <li key={i}>{t(`satır ${e.line}: ${e.col ? `${e.col}. sütun: ` : ""}`, `line ${e.line}${e.col ? `, column ${e.col}` : ""}: `)}{e.message}</li>
-                ))}
-              </ol>
-            )}
-            <div className="panel-foot">
-              <p className="info" role="status">{sec(info, dil)}</p>
-            </div>
-            {testOut && <pre className="bench-uart" aria-label={t("Kart testi sonucu", "Board test result")}>{testOut}</pre>}
-            {boardTerm.text && (
-              <>
-                <h3>{t("Kart (Web Serial)", "Board (Web Serial)")}</h3>
-                <pre className="bench-uart">{boardTerm.text}</pre>
-              </>
-            )}
-          </div>
-        </section>
-
-        {panel.side && <YanBolucu lay={lay} setLay={setLay} />}
-        {panel.side && (
-          <aside className="bench-panel side" aria-label={t("Makine durumu", "Machine state")}>
-            <Tabs tabs={sideTabs} value={sideTab} onChange={(s) => setLay({ sideTab: s })} label={t("Yan panel", "Side panel")} />
-            <div className="side-body" role="tabpanel" hidden={sideTab !== "durum"}>
-              <Section title={t("Register'lar", "Registers")} actions={!running && <span className="hint-text">{t("sarı: son adımda değişen", "yellow: changed in the last step")}</span>}>
-                <div className="kahraman">
-                  <span className="k-ad">PC</span>
-                  <span className="k-deger">{hex4(cpu.pc)}</span>
-                  <span className="k-ek">{trace.find((t) => t.cur)?.text ?? ""}</span>
-                </div>
-                <div className="bench-regs">
-                  {REG_NAMES.map((n, i) => [n, cpu.regs[i], cpu.regs[i] !== prevRegs.current[i]] as const).map(([n, v, ch]) => (
-                    <div key={n} className={ch && !running ? "changed" : ""}>
-                      <b>{n}<i>{v > 32767 ? v - 65536 : v}</i></b>
-                      <span>{hex4(v)}</span>
-                      <span className="leds" aria-hidden="true">{Array.from({ length: 16 }, (_, k) => <i key={k} className={(v >> (15 - k)) & 1 ? "on" : ""} />)}</span>
-                    </div>
-                  ))}
-                </div>
-                <div className="pins" aria-label={t("Bayraklar", "Flags")}>
-                  {(["n", "z", "c", "v", "i"] as const).map((f) => <Bayrak key={f} ad={f} on={cpu[f]} />)}
-                  {cpu.irq && <span className="pin on">IRQ</span>}
-                </div>
-              </Section>
-
-              <Section
-                title={t("UART terminali", "UART terminal")}
-                actions={
-                  <>
-                    <span className="hint-text">{t("115 200 baud", "115,200 baud")}</span>
-                    <button className="link" onClick={() => { term.clear(); redraw(); }}>{t("temizle", "clear")}</button>
-                  </>
-                }
-              >
-                <pre
-                  ref={termRef}
-                  id="cpu16-term"
-                  className="bench-uart bench-term"
-                  tabIndex={0}
-                  aria-label={t("UART terminali; odaktayken tuşlar karta UART'tan gider", "UART terminal; while it has focus, keys go to the board over UART")}
-                  onKeyDown={onTermKeyDown}
+                <Section
+                  title={t("UART terminali", "UART terminal")}
+                  actions={
+                    <>
+                      <span className="hint-text">{t("115 200 baud", "115,200 baud")}</span>
+                      <button className="link" onClick={() => { term.clear(); redraw(); }}>{t("temizle", "clear")}</button>
+                    </>
+                  }
                 >
-                  {term.text || t("UART boş", "UART is empty")}
-                </pre>
-                <form className="row" onSubmit={(e) => { e.preventDefault(); sendLine(); }}>
-                  <input
-                    className="mono"
-                    value={termLine}
-                    onChange={(e) => setTermLine(e.target.value)}
-                    placeholder={t("monitör komutu, ör. D 4000", "monitor command, e.g. D 4000")}
-                    aria-label={t("UART'a gönderilecek satır", "Line to send over UART")}
-                  />
-                  <button type="submit">{t("Gönder", "Send")}</button>
-                </form>
-              </Section>
+                  <pre
+                    ref={termRef}
+                    id="cpu16-term"
+                    className="bench-uart bench-term"
+                    tabIndex={0}
+                    aria-label={t("UART terminali; odaktayken tuşlar karta UART'tan gider", "UART terminal; while it has focus, keys go to the board over UART")}
+                    onKeyDown={onTermKeyDown}
+                  >
+                    {term.text || t("UART boş", "UART is empty")}
+                  </pre>
+                  <form className="row" onSubmit={(e) => { e.preventDefault(); sendLine(); }}>
+                    <input
+                      className="mono"
+                      value={termLine}
+                      onChange={(e) => setTermLine(e.target.value)}
+                      placeholder={t("monitör komutu, ör. D 4000", "monitor command, e.g. D 4000")}
+                      aria-label={t("UART'a gönderilecek satır", "Line to send over UART")}
+                    />
+                    <button type="submit">{t("Gönder", "Send")}</button>
+                  </form>
+                </Section>
 
-              <Section title={t("Komut izi", "Instruction trace")}>
-                <div className="bench-trace">
-                  {trace.map((t) => (
-                    <div key={t.a} className={t.cur ? "cur" : ""}><span>{hex4(t.a)}</span><span>{hex4(t.w)}</span><span>{t.text}</span></div>
-                  ))}
-                </div>
-              </Section>
-            </div>
+                <Section title={t("Komut izi", "Instruction trace")}>
+                  <div className="bench-trace">
+                    {trace.map((t) => (
+                      <div key={t.a} className={t.cur ? "cur" : ""}><span>{hex4(t.a)}</span><span>{hex4(t.w)}</span><span>{t.text}</span></div>
+                    ))}
+                  </div>
+                </Section>
+              </div>
 
-            <div className="side-body" role="tabpanel" hidden={sideTab !== "anakart"}>
-              <Section title={t("Anakart", "Motherboard")}>
-                <dl className="bench-kv">
-                  <dt>{t("Bank", "Banks")}</dt>
-                  <dd className="mono">{Array.from(m.banks, (b, i) => `B${i}=${hex2(b)}`).join("  ")}</dd>
-                  <dt>{t("Önbellek", "Cache")}</dt>
-                  <dd>
-                    {t(
-                      `${m.cache.enabled ? "açık" : "kapalı"} · isabet ${hits.toLocaleString(yer)} · ıskalama ${misses.toLocaleString(yer)} · %${rate}`,
-                      `${m.cache.enabled ? "on" : "off"} · ${hits.toLocaleString(yer)} hits · ${misses.toLocaleString(yer)} misses · ${rate}%`,
-                    )}
-                  </dd>
-                  <dt>{t("Bekleme", "Wait states")}</dt>
-                  <dd>{m.waitCycles.toLocaleString(yer)} {t("döngü", "cycles")}</dd>
-                  <dt>IRQ</dt>
-                  <dd>
-                    {t("bekleyen", "pending")} {IRQ_NAMES.filter((_, i) => (pend >> i) & 1).map((x) => sec(x, dil)).join(", ") || "-"} · {t("maske", "mask")} {hex2(m.irqMask)} ·{" "}
-                    {t("kaynak", "source")} {m.irqSource === 0xff ? t("yok", "none") : m.irqSource}
-                  </dd>
-                  <dt>{t("Zamanlayıcı", "Timer")}</dt>
-                  <dd>{m.timer.ctrl & 1 ? t(`açık, ${m.timer.reload} ms'de bir (1 kHz tık)`, `on, every ${m.timer.reload} ms (1 kHz tick)`) : t("kapalı", "off")}</dd>
-                  <dt>Video</dt>
-                  <dd>{t("kare", "frame")} {m.video.frames.toLocaleString(yer)} · {t("imleç", "cursor")} {m.video.cursorX},{m.video.cursorY}</dd>
-                </dl>
-              </Section>
+              <div className="side-body" role="tabpanel" hidden={sideTab !== "anakart"}>
+                <Section title={t("Anakart", "Motherboard")}>
+                  <dl className="bench-kv">
+                    <dt>{t("Bank", "Banks")}</dt>
+                    <dd className="mono">{Array.from(m.banks, (b, i) => `B${i}=${hex2(b)}`).join("  ")}</dd>
+                    <dt>{t("Önbellek", "Cache")}</dt>
+                    <dd>
+                      {t(
+                        `${m.cache.enabled ? "açık" : "kapalı"} · isabet ${hits.toLocaleString(yer)} · ıskalama ${misses.toLocaleString(yer)} · %${rate}`,
+                        `${m.cache.enabled ? "on" : "off"} · ${hits.toLocaleString(yer)} hits · ${misses.toLocaleString(yer)} misses · ${rate}%`,
+                      )}
+                    </dd>
+                    <dt>{t("Bekleme", "Wait states")}</dt>
+                    <dd>{m.waitCycles.toLocaleString(yer)} {t("döngü", "cycles")}</dd>
+                    <dt>IRQ</dt>
+                    <dd>
+                      {t("bekleyen", "pending")} {IRQ_NAMES.filter((_, i) => (pend >> i) & 1).map((x) => sec(x, dil)).join(", ") || "-"} · {t("maske", "mask")} {hex2(m.irqMask)} ·{" "}
+                      {t("kaynak", "source")} {m.irqSource === 0xff ? t("yok", "none") : m.irqSource}
+                    </dd>
+                    <dt>{t("Zamanlayıcı", "Timer")}</dt>
+                    <dd>{m.timer.ctrl & 1 ? t(`açık, ${m.timer.reload} ms'de bir (1 kHz tık)`, `on, every ${m.timer.reload} ms (1 kHz tick)`) : t("kapalı", "off")}</dd>
+                    <dt>Video</dt>
+                    <dd>{t("kare", "frame")} {m.video.frames.toLocaleString(yer)} · {t("imleç", "cursor")} {m.video.cursorX},{m.video.cursorY}</dd>
+                  </dl>
+                </Section>
 
-              <Section
-                title={t("Bellek (CPU adresi)", "Memory (CPU address)")}
-                actions={<input id="cpu16-mmem" className="addr" value={memAddr} onChange={(e) => setMemAddr(e.target.value)} size={6} aria-label={t("Bellek başlangıç adresi (hex)", "Memory start address (hex)")} />}
-              >
-                <pre className="bench-mem">
-                  {memRows.map((r) => (
-                    <div key={r.a}>
-                      <span className="ad">{hex4(r.a)}</span>{"  "}
-                      {r.bytes.map((v, k) => (
-                        <span key={k} className={v === 0 ? "z" : ""}>{hex2(v)}{k === 3 ? "  " : " "}</span>
-                      ))}
-                      {" "}{r.bytes.map((v) => (v >= 32 && v < 127 ? String.fromCharCode(v) : ".")).join("")}
-                    </div>
-                  ))}
-                </pre>
-              </Section>
-            </div>
-          </aside>
-        )}
+                <Section
+                  title={t("Bellek (CPU adresi)", "Memory (CPU address)")}
+                  actions={<input id="cpu16-mmem" className="addr" value={memAddr} onChange={(e) => setMemAddr(e.target.value)} size={6} aria-label={t("Bellek başlangıç adresi (hex)", "Memory start address (hex)")} />}
+                >
+                  <pre className="bench-mem">
+                    {memRows.map((r) => (
+                      <div key={r.a}>
+                        <span className="ad">{hex4(r.a)}</span>{"  "}
+                        {r.bytes.map((v, k) => (
+                          <span key={k} className={v === 0 ? "z" : ""}>{hex2(v)}{k === 3 ? "  " : " "}</span>
+                        ))}
+                        {" "}{r.bytes.map((v) => (v >= 32 && v < 127 ? String.fromCharCode(v) : ".")).join("")}
+                      </div>
+                    ))}
+                  </pre>
+                </Section>
+              </div>
+            </aside>
+          )}
+        </div>
       </div>
     </div>
   );

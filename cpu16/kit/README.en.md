@@ -18,6 +18,9 @@ numbered wire list block by block (color code, from → to; a beep test list on 
 chip, and the edge connector; alongside it come a PDF of the KiCad schematic and a build handbook
 (breadboard, PCB assembly, wire-wrap).
 
+**Where to start:** the [home build map](harita.en.md) shows the whole route on one page: stops, a shopping list and
+workload per stop, gate tests, how a program reaches the board.
+
 ## Two routes: PCB or breadboards
 
 Once the experiments are done, the computer's boards become permanent in one of two ways:
@@ -25,7 +28,7 @@ Once the experiments are done, the computer's boards become permanent in one of 
 - **PCB**: the boards are made from the KiCad schematics and the chips go into sockets; the wire list in
   the build guides is a beep test list ([docs/kurulum.md](../docs/kurulum.en.md)).
 - **Breadboard panels**: each board sits on its own breadboard panel (a group of BB830s on a base plate:
-  5 for the clock board, 55 for the CPU, 12 each for memory and cache, 18 for I/O, 21 for video, 6 for
+  5 for the clock board, 75 for the CPU, 12 each for memory and cache, 18 for I/O, 21 for video, 6 for
   build your own memory), and all the connections between boards run on a 64-conductor ribbon cable
   (the backplane). Each panel's document is written hole to hole: layout drawings for each breadboard, a
   numbered wire list stage by stage (each stage is one experiment's block, with its test at the end),
@@ -70,8 +73,8 @@ need it to run, and it plugs in afterwards to the computer built in the first 13
 
 | Tool | Why |
 |---|---|
-| 5 V adjustable / current-limited power supply, at least 2 A | The full computer is ≈ 400 chips; at the first power-up the current limit catches shorts |
-| Breadboards (830 holes) × 25–35, 0.5 mm solid-core wire | The CPU board alone is ≈ 195 chips. The whole computer on breadboard panels: 134 breadboards, ≈ 820 m of 22 AWG wire ([docs/breadboard.md](../docs/breadboard.en.md)) |
+| 5 V adjustable / current-limited power supply, at least 2 A | The full computer is 460 chips and draws ≈ 1.7 A in the worst case ([docs/breadboard.md](../docs/breadboard.en.md#power)); at the first power-up the current limit catches shorts |
+| Breadboards (830 holes) and 22 AWG (0.64 mm) solid-core wire | Quantities per stop are in the [build map](harita.en.md#stops). The whole computer on breadboard panels: 149 breadboards and ≈ 983 m of wire by cut length ([docs/breadboard.md](../docs/breadboard.en.md)) |
 | Multimeter | measuring the supply and logic levels |
 | Logic probe or an 8-channel USB logic analyzer (sigrok / PulseView) | clock, UART, PS/2 and VGA timing |
 | Arduino Nano (a clone works) + ZIF-28 socket | EEPROM programmer (Experiment 3) |

@@ -31,7 +31,7 @@ export function metin<T>(m: T | IkiDil, dil: Dil): T | string {
 export interface LayoutPrefs {
   side: boolean;
   bottom: boolean;
-  /** alt panelin (ya da tezgâhta düzenleyicinin) yüksekliği, piksel */
+  /** alt panelin yüksekliği, piksel */
   bottomH: number;
   /** yan panelin seçili sekmesi */
   sideTab?: string;
@@ -79,9 +79,9 @@ export function useLayout(key: string, defaults: LayoutPrefs) {
 }
 
 /** Bölümün kök öğesine yazılan ölçüler: alt panelin yüksekliği ve (elle ayarlandıysa) yan panelin genişliği */
-export function duzenStili(lay: LayoutPrefs, bottomVar = "--bottom-h"): CSSProperties {
+export function duzenStili(lay: LayoutPrefs): CSSProperties {
   return {
-    [bottomVar]: `${lay.bottomH}px`,
+    "--bottom-h": `${lay.bottomH}px`,
     ...(lay.sideW ? { "--side-w": `min(${lay.sideW}px, 60vw)` } : {}),
   } as CSSProperties;
 }
@@ -318,7 +318,7 @@ export function Group({ children, label, className = "" }: { children: ReactNode
 }
 
 /** Yan ya da alt paneli açıp kapatır. Odak modundayken basılırsa odak modu kapanır ve panel görünür. */
-export function PanelToggle({ which, open, onToggle, ad }: { which: "side" | "bottom"; open: boolean; onToggle: () => void; ad?: string }) {
+export function PanelToggle({ which, open, onToggle, ad }: { which: "side" | "bottom" | "sol"; open: boolean; onToggle: () => void; ad?: string }) {
   const odak = useAyar((s) => s.odak);
   const t = useT();
   const name = ad ?? (which === "side" ? t("Yan panel", "Side panel") : t("Alt panel", "Bottom panel"));
@@ -335,6 +335,8 @@ export function PanelToggle({ which, open, onToggle, ad }: { which: "side" | "bo
         <rect x="2.5" y="3.5" width="15" height="13" rx="2" />
         {which === "side" ? (
           <rect x="12" y="3.5" width="5.5" height="13" rx="0" fill={gorunur ? "currentColor" : "none"} opacity={gorunur ? 0.55 : 1} />
+        ) : which === "sol" ? (
+          <rect x="2.5" y="3.5" width="5.5" height="13" rx="0" fill={gorunur ? "currentColor" : "none"} opacity={gorunur ? 0.55 : 1} />
         ) : (
           <rect x="2.5" y="11" width="15" height="5.5" rx="0" fill={gorunur ? "currentColor" : "none"} opacity={gorunur ? 0.55 : 1} />
         )}
@@ -525,7 +527,8 @@ export function Menu({ label, title, children, align = "start", placement = "dow
   placement?: "down" | "up";
   /** kapalıyken de içerik sayfada (gizli) dursun: içindeki düğmelerin durumu dışarıdan okunabilsin */
   keepMounted?: boolean;
-  /** içindeki herhangi bir seçim (bağlantı, düğme, onay kutusu) kutuyu kapatır */
+  /** içindeki herhangi bir seçim (bağlantı, düğme, onay kutusu) kutuyu kapatır; kapalıyken yalnız
+   * bağlantılar ve `data-kapat` taşıyan öğeler (işi tek tıkla biten düğmeler) */
   secinceKapan?: boolean;
   className?: string;
 }) {
@@ -568,7 +571,7 @@ export function Menu({ label, title, children, align = "start", placement = "dow
       </button>
       {(open || keepMounted) && (
         // bağlantı (ör. başka bölüm) kutuyu kapatır; secinceKapan'da her seçim
-        <div id={id} className={`menu-pop ${align} ${placement}`} hidden={!open} onClick={(e) => (e.target as Element).closest(secinceKapan ? "a[href], button, input" : "a[href]") && setOpen(false)}>
+        <div id={id} className={`menu-pop ${align} ${placement}`} hidden={!open} onClick={(e) => (e.target as Element).closest(secinceKapan ? "a[href], button, input" : "a[href], [data-kapat]") && setOpen(false)}>
           {children}
         </div>
       )}

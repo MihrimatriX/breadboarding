@@ -24,8 +24,8 @@ The compiler itself (supported C, ABI, linker): [cc16.en.md](cc16.en.md). BIOS c
 **In the app:** CPU16 workbench → Motherboard + BIOS → pick a C program from the example list →
 **Compile and load to RAM** (Ctrl+Enter). The app follows the flow of the real board: it resets the
 machine, the BIOS boots, the program is loaded as Intel HEX through the UART bootloader and started with
-`G 4000`. The source is editable; your changes are stored in the browser, and "Back to example" restores
-the original. For programs that need the keyboard (hesap, hayat, yılan), click the screen first: the keys
+`G 4000`. The source is editable; your changes are stored in the browser, and "Restore the original
+example" in the File menu undoes them. For programs that need the keyboard (hesap, hayat, yılan), click the screen first: the keys
 then go out through the PS/2 keyboard. You can also click the UART terminal and type there: the BIOS reads both.
 
 **On the command line** (at the repository root; all commands run from there):
